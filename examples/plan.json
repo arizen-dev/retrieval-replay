@@ -1,0 +1,45 @@
+{
+  "k": 2,
+  "allowed": {
+    "before": [
+      "badge-v1",
+      "badge-v2",
+      "visitors",
+      "deposit",
+      "lockers"
+    ],
+    "after": [
+      "badge-v1",
+      "badge-v2",
+      "visitors",
+      "deposit",
+      "lockers"
+    ]
+  },
+  "questions": [
+    {
+      "id": "badge",
+      "text": "Where do I replace a badge?",
+      "valid": {
+        "before": [
+          "badge-v1"
+        ],
+        "after": [
+          "badge-v2"
+        ]
+      }
+    },
+    {
+      "id": "fee",
+      "text": "What is the locker deposit?",
+      "valid": {
+        "before": [
+          "deposit"
+        ],
+        "after": [
+          "deposit"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "plan": {
+    "k": 6,
+    "protect_k": 5,
+    "allowed": {
+      "before": ["a", "b", "c", "d", "e", "f"],
+      "after": ["a", "b", "c", "d", "e", "f"]
+    },
+    "questions": [{
+      "id": "window",
+      "text": "Which page contains the delivery exception?",
+      "valid": {"before": ["d"], "after": ["d"]}
+    }]
+  },
+  "before": {"window": {"hits": ["a", "b", "c", "d", "e", "f"]}},
+  "after": {"window": {"hits": ["a", "b", "c", "e", "f", "d"]}}
+}

@@ -1,0 +1,13 @@
+{
+  "plan": {
+    "k": 3, "protect_k": 2,
+    "allowed": {"before":["rule","exception","hours"],"after":["rule","exception","hours"]},
+    "questions": [{
+      "id": "returns", "text": "Can I return an engraved item after ten days?",
+      "match": "all", "require_context": true,
+      "valid": {"before":["rule","exception"],"after":["rule","exception"]}
+    }]
+  },
+  "before": {"returns":{"hits":["rule","exception","hours"],"context_ids":["rule","exception"]}},
+  "after": {"returns":{"hits":["rule","exception","hours"],"context_ids":["rule"]}}
+}

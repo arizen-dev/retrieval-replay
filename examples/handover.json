@@ -1,0 +1,28 @@
+{
+  "plan": {
+    "k": 3,
+    "protect_k": 2,
+    "allowed": {
+      "before": ["handbook", "permit", "map", "dock", "hours"],
+      "after": ["handbook", "permit", "map", "dock", "hours"]
+    },
+    "questions": [
+      {"id":"renewal","text":"Which rule and permit are needed for renewal?","match":"all",
+       "valid":{"before":["handbook","permit"],"after":["handbook","permit"]}},
+      {"id":"location","text":"Where is the dock?","match":"any",
+       "valid":{"before":["map","dock"],"after":["map","dock"]}},
+      {"id":"restricted","text":"Which restricted records may I see?",
+       "valid":{"before":[],"after":[]}}
+    ]
+  },
+  "before": {
+    "renewal":{"hits":["handbook","permit","hours"],"stages":{"candidates":[["handbook",1],["permit",0.9],["hours",0.2]]}},
+    "location":{"hits":["hours","map"]},
+    "restricted":{"hits":[]}
+  },
+  "after": {
+    "renewal":{"hits":["handbook","hours"],"stages":{"candidates":[["handbook",1],["permit",0.9],["hours",0.2]]}},
+    "location":{"hits":["dock","map"]},
+    "restricted":{"hits":[]}
+  }
+}

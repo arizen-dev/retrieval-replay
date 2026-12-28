@@ -1,0 +1,44 @@
+[build-system]
+requires = ["uv_build==0.13.5"]
+build-backend = "uv_build"
+
+[project]
+name = "retrieval-replay"
+version = "0.1.0a7"
+description = "Inspect and replay paired retrieval evidence"
+requires-python = ">=3.12"
+readme = "README.md"
+dependencies = []
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.urls]
+Source = "https://github.com/arizen-dev/retrieval-replay"
+Issues = "https://github.com/arizen-dev/retrieval-replay/issues"
+
+[project.scripts]
+retrieval-replay = "retrieval_replay.cli:main"
+
+[tool.uv.build-backend]
+module-name = "retrieval_replay"
+source-include = [
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "ROADMAP.md",
+    "SECURITY.md",
+    "docs/usage.md",
+    "examples/context.json",
+    "examples/handover.json",
+    "examples/haystack_pair.py",
+    "examples/plan.json",
+    "examples/window.json",
+    "tests/support.py",
+    "tests/test_cli.py",
+    "tests/test_context.py",
+    "tests/test_http.py",
+    "tests/test_multi.py",
+    "tests/test_report.py",
+]
+
+[tool.mypy]
+check_untyped_defs = true

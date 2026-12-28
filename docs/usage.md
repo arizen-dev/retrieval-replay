@@ -1,0 +1,146 @@
+# Compare two local retrievers
+
+Use synthetic data and trusted test services. A service can log questions, forward them or incur charges. Retrieval Replay cannot control what the service does. The exported JSON includes question text, ranked and recorded context IDs, scores, stage names and the report. Keep it private.
+
+## Install from source
+
+From the source root in a fresh shell, use Linux, CPython 3.12 and uv 0.13.5. That uv release includes the pinned build backend. The following commands build offline and install the wheel in a new temporary directory. There are no runtime dependencies. Discard the directory to remove the build, cache and environment.
+
+```sh
+work=$(mktemp -d)
+export UV_CACHE_DIR="$work/cache"
+uv build --offline --no-python-downloads --wheel --out-dir "$work/dist"
+uv venv --offline --no-python-downloads --python 3.12 "$work/env"
+uv pip install --offline --no-deps --python "$work/env/bin/python" "$work"/dist/*.whl
+"$work/env/bin/retrieval-replay" demo repaired
+```
+
+Expect `PASS` and 2/2. If the backend is missing, verify your uv version. The local distribution name is `retrieval-replay`. The command is `retrieval-replay`. Use `python -m retrieval_replay` to run the module.
+
+## Prepare the plan
+
+[examples/plan.json](../examples/plan.json) is a runnable two-question plan. A one-question equivalent for the badge check follows.
+
+```json
+{
+  "k": 2,
+  "allowed": {
+    "before": ["badge-v1", "visitors"],
+    "after": ["badge-v2", "visitors"]
+  },
+  "questions": [{
+    "id": "badge",
+    "text": "Where do I replace a badge?",
+    "valid": {"before": ["badge-v1"], "after": ["badge-v2"]}
+  }]
+}
+```
+
+- `allowed` lists the sources a single test reader may see in each snapshot, including intermediate stages. Enforce access on the service before retrieval. Retrieval Replay detects a violation after it happens.
+- With the default `"match": "any"`, `valid` lists interchangeable IDs. Use a distinct ID for each edition. Reusing an ID can hide a stale version. Two empty lists mean the question should receive no results. Changing answerability requires a separate test.
+- Use `"match": "all"` on a question when every listed ID is necessary. Use the same nonempty set on both sides, small enough to fit inside `protect_k`. Losing even one previously present ID blocks the change, including a swap between two incomplete sets. For changing editions, use separate single-fact questions with side-specific alternatives.
+- Supply 1–100 questions, each with a unique ID and 1–4096 printable characters of text. IDs and stage names match `[A-Za-z0-9_][A-Za-z0-9_./:@+-]{0,127}`. Lists of IDs cannot contain duplicates.
+- `k` limits final hits to 1–100, default 5. The decision always checks whether a previously valid first result becomes invalid. Set `protect_k` (integer from 1 to `k`, default 1) to the application’s context depth. For alternatives, losing the last acceptable ID from this window also blocks the change. See [six observed hits and five consumed](../examples/window.json).
+
+## Start without HTTP
+
+Validate a plan and see its maximum request count before connecting. For an existing system, save each side as a JSON object mapping every question ID to its response. Use the response shape below. The two sides of [the handover example](../examples/handover.json) illustrate these maps. Run from the source root with the installed environment above.
+
+```sh
+"$work/env/bin/retrieval-replay" plan examples/plan.json
+python3 - "$work" <<'PY'
+import json, pathlib, sys
+pair = json.loads(pathlib.Path("examples/handover.json").read_text())
+for name in ("plan", "before", "after"):
+    (pathlib.Path(sys.argv[1]) / (name + ".json")).write_text(json.dumps(pair[name]))
+PY
+"$work/env/bin/retrieval-replay" pair "$work/plan.json" "$work/before.json" "$work/after.json" --export "$work/recorded.json"
+```
+
+Expect VALID (four possible requests, none sent) then HOLD (the permit left the window). `pair` accepts opaque results or observed stages. Rank order and scores come from your capture. The stage names are labels, with no guaranteed execution order. Retrieval Replay never invents missed telemetry.
+
+## Haystack example
+
+This optional example uses an existing isolated Python with `haystack-ai==2.21.0`. Set `HAYSTACK_PYTHON` to that interpreter. The CLI has no Haystack dependency. Each invocation builds two in-memory BM25 indexes on three fictional pages. The first run removes the permit from the second index. The repair restores it. No model or remote service is needed.
+
+```sh
+"$HAYSTACK_PYTHON" -B examples/haystack_pair.py > "$work/lost.json"
+"$HAYSTACK_PYTHON" -B examples/haystack_pair.py --repaired > "$work/restored.json"
+"$work/env/bin/retrieval-replay" diagnose "$work/lost.json"
+"$work/env/bin/retrieval-replay" repair "$work/lost.json" "$work/restored.json"
+```
+
+Expect HOLD (1) then REPAIR VERIFIED and PASS (0). Revalidate if the package or corpus changes. The example controls the index change. The trace alone cannot prove why a document went missing.
+
+## Verify the assembled context
+
+A rank cutoff approximates the input to an application that takes the first few results in order. A downstream budget, filter or template can change that input. For each question that needs a direct check, add `"require_context": true` to the plan and return `"context_ids": ["permit","fee"]` alongside `hits` on both sides. Record complete passages after the last selection step. Do not copy prompts or infer these IDs from ranks.
+
+- IDs must be unique, permitted and drawn from the captured hits. Increase `k` if needed. A context list without the plan flag is a configuration error. Omit both fields for legacy ranking checks. A named score stage never substitutes for the list.
+- A missing or null list leaves the comparison open (2). An empty list records an observed empty input. The new side must contain any one acceptable source or all required sources, according to `match`. A refusal requires an empty context. A violated context requirement blocks the change (1) even if the old input was also incomplete.
+- Ranking and refusal checks still apply. The plan and original baseline, including context, must match for repair. The check relies on the capture. It cannot verify delivery to a model, passage contents, answer quality or current permissions.
+
+Use the same Haystack interpreter as above. The example packs whole passages with headers into a character budget. It runs no generator.
+
+```sh
+"$HAYSTACK_PYTHON" -B examples/haystack_pair.py --context > "$work/short.json"
+"$HAYSTACK_PYTHON" -B examples/haystack_pair.py --context --repaired > "$work/full.json"
+"$work/env/bin/retrieval-replay" diagnose "$work/short.json"
+"$work/env/bin/retrieval-replay" replay "$work/short.json" --plain
+"$work/env/bin/retrieval-replay" repair "$work/short.json" "$work/full.json"
+```
+
+Both checks hold when the budget falls from 200 to 120 characters. The two BM25 hits keep their order and scores. The fee passage drops out. Restoring the budget verifies the repair (0).
+
+## Capture and review
+
+Keep the installation shell open. The next command requires two running test services on the specified ports with the IDs in **the two-question example**. It sends one POST per question to each service, before first. The example uses four requests. Both URLs must use literal `127.0.0.1`, an explicit port and `/query`. Retrieval Replay uses direct HTTP, ignores proxy settings and refuses redirects.
+
+```sh
+capture=$(mktemp -d "$work/capture.XXXXXX") &&
+"$work/env/bin/retrieval-replay" compare examples/plan.json \
+  --before http://127.0.0.1:8001/query --after http://127.0.0.1:8002/query \
+  --export "$capture/pair.json"
+```
+
+Each request has JSON like `{"text":"Where do I replace a badge?","k":2,"trace":true}`. Services return HTTP 200 with a JSON object. The first hit ranks highest. Stage scores are finite numbers, shown in the order received. Retrieval Replay never sorts by score. Extra response fields are ignored.
+
+```json
+{"hits":["visitors","badge-v2"],"stages":{"candidates":[["badge-v2",0.9],["visitors",0.7]]}}
+```
+
+| Evidence available | What you can check |
+| --- | --- |
+| L0, final IDs with `stages` omitted or null | Loss of first place and changes to empty results |
+| L1, named stage lists plus final IDs | Where a source appeared and how its position changed |
+| L2, reproducible execution with verified source versions | Requires an external harness. This preview replays observations only. |
+
+A nonempty `hits` array means results were returned. An empty array means a completed search with no hits, treated here as refusal. A null `hits` value means missing ranks. Missing the field entirely is invalid. The socket timeout is five seconds per blocking operation. Input files, individual responses and exports are each limited to 4 MiB.
+
+If capture created the file, the following commands work with both services stopped.
+
+```sh
+"$work/env/bin/retrieval-replay" diagnose "$capture/pair.json"
+"$work/env/bin/retrieval-replay" replay "$capture/pair.json"
+"$work/env/bin/retrieval-replay" replay "$capture/pair.json" --plain
+```
+
+`diagnose` and `inspect` show the same detailed view. Look for the required ID in the stage lists and final hits. A stage difference suggests where to investigate. It cannot establish the cause. The last two commands recompute the decisions from identical observations.
+
+The JSON file contains `plan`, `before` and `after`. Each side maps every question ID to a response object or null for a missing observation. The optional `report` is ignored on input. A new `--export` path saves a report with `exit` and `lines` alongside the normalized evidence. Compare rejects an existing destination before sending questions and never overwrites it. A later collision or write failure can still occur after requests. Replay only the file from the intended capture.
+
+## Read the result
+
+`report PAIR NEW_DIRECTORY` writes self-contained HTML, JSON (`vela.report.v1`) and CSV. The coverage summary counts questions with complete ranked evidence. It shows the full number of planned answerable questions per side. If observations are missing, it also shows the observed denominator and missing count. For example, 1/1 observed with 1/2 planned means one confirmed success and one unknown. Refusal checks remain separate. A missing observation anywhere leaves the overall decision open. A held row can still be visible. Reports omit raw question text but include IDs, stage names and an evidence digest. Keep the original pair privately for replay.
+
+`verify PAIR DIRECTORY` rebuilds all three files in memory and requires exact bytes with no extra files. Use the same Retrieval Replay version. It ignores any old embedded report and checks consistency with the supplied observations. It cannot authenticate the writer. Both report commands preserve the decision exit code on success. A changed report returns INCONCLUSIVE.
+
+`repair BROKEN FIXED` requires a reproducible HOLD followed by a comparison with the same validated plan and baseline, including stages. A changed requirement, incomplete capture or different baseline leaves the repair unverified. A persistent miss can remain after a verified repair. The command never deploys changes.
+
+| Exit and verdict | Action |
+| --- | --- |
+| 0 PASS | Review any persistent MISS separately. The total excludes questions requiring refusal. |
+| 1 HOLD | Restore missing required context, lost first-place or protected-window evidence, correct a new false refusal or restore a lost correct refusal. An ID outside the allowlist stops processing without export. Check the service's reader permissions. |
+| 2 INCONCLUSIVE | Restore missing context observations or rankings, correct malformed input, check endpoints or choose a fresh writable output path. Repeat only after checking whether earlier requests reached the service. |
+
+A missing ranking prevents a decision across the pair. A scope violation blocks the run as soon as detected. The CLI is the supported interface for this preview. The Python modules and JSON format may change.

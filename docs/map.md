@@ -17,7 +17,16 @@ A customer asks, “Can I return an engraved item after ten days?” A search sy
 
 ## Learn by running
 
-Start with the [one-command check](../README.md#first-offline-run). Then follow the exercises in order or jump to the boundary you own. Before each reveal, write the one observation that would change your diagnosis.
+If you can already explain how the same score hid a lost first result, go straight to [the pool notice](chunking.md#locate-the-loss-before-changing-the-split). Otherwise try the [first run](../README.md#first-offline-run). If your ranks pass but an exception goes missing, [inspect the recorded input](field-guide.md#catch-a-loss-after-ranking).
+
+Before each reveal, write the one observation that would change your diagnosis.
+
+<details>
+<summary>Pool notice check · Did finding the closure put it in the answer?</summary>
+
+The section search found both the hours and the race-day closure. At 44 bytes only the hours reached the request. At 45 both lines fit. With fixed pairs the winning group lacked the closure at either limit. Compare the approved lines, the retrieved group and the recorded request in order. Then [check the cited claim](operations.md#verify-the-last-handoff) before trusting an answer. This example stops before generation.
+
+</details>
 
 | Exercise | Change one condition | Evidence to bring back |
 | --- | --- | --- |

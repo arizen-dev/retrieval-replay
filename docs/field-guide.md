@@ -17,6 +17,8 @@ A search update fixes one question and breaks another. The overall score stays f
 
 [Five-page window](#protect-a-five-page-context) · [Final context](#catch-a-loss-after-ranking) · [HTML report](#find-the-missing-page) · [Replay and repair](#inspect-and-replay)
 
+**Start here** for a [worked delivery example](#same-score-different-questions). Already familiar with ranked results? [Review a new capture](#review-a-new-capture) without the answer key.
+
 ## Same score, different questions
 
 A driver needs the gate rule and its exception for a night delivery (`night`). The other two questions are “Where do I return a delivery?” (`returns`) and “What is the delivery fee?” (`fee`). Both runs cover two of three questions in the first two positions. A colleague says the exception is back at rank two in a proposed repair. What would you need to see before accepting it?
@@ -57,6 +59,105 @@ The baseline covered **Night and Fee**. First-hit coverage actually rose from 2/
 </details>
 
 To test a physical limit, [inspect the packed bytes](#inspect-the-packed-bytes). To check whether a retained ID hides an edited clause, [compare the wording](#check-the-actual-wording).
+
+## Review a new capture
+
+**When can a school group enter the museum on Friday?** The approved visitor guide says “Doors open at 10.” Its school notice says “Friday school groups enter at 9.” Both sources are required, in the first two results and in the evidence supplied to the model. The exact hour matters.
+
+Follow the working run first. The app finds `doors` then `school`. It copies each page into a line headed by its ID. At the final handoff it records those lines and reads the IDs back from their headers. That gives you two independent questions. Did both headers survive? Does the text still say **9**?
+
+| Capture | Ranked IDs | Recorded model input |
+| --- | --- | --- |
+| A | doors, school | Doors at 10. Friday school groups at 8. |
+| B | doors, school | No recording available |
+| C | doors, school | Doors at 10 only |
+| D | doors, school | Doors at 10. Friday school groups at 9. |
+
+**Predict before checking.** A teammate would approve every run whose top two IDs match the working run. For each letter, write their decision, Replay’s likely verdict and your own release decision. Mark the first observable difference and the smallest change or additional observation you need. Can D verify a fix for both A and C? Use the [worksheet](#reuse-the-worksheet).
+
+<details>
+<summary>Build the captures and check the IDs and words separately</summary>
+
+Run these blocks from the source root in one interactive shell without `set -e`. Some checks deliberately exit nonzero. The four alternatives share a baseline. `None` means the recording is missing. No model runs.
+
+```sh
+export PYTHONPATH=src
+work=$(mktemp -d)
+python3 -ESB - "$work" <<'PY'
+import json, sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+hits = ["doors", "school"]
+required = ["doors", "school"]
+plan = {
+    "k": 2, "protect_k": 2,
+    "allowed": {side: hits for side in ("before", "after")},
+    "questions": [{"id": "visit", "text": "When can a school group enter on Friday?",
+                   "valid": {"before": required, "after": required},
+                   "match": "all", "require_context": True}],
+}
+source = "[doors] Doors open at 10.\n[school] Friday school groups enter at 9."
+
+def record(text):
+    row = {"hits": hits}
+    if text is not None:
+        row["context_ids"] = [line.split()[0][1:-1] for line in text.splitlines()]
+    return {"visit": row}
+
+print("Before", hits, repr(source))
+for name, text in [("A", source.replace("at 9.", "at 8.")),
+                   ("B", None), ("C", source.splitlines()[0]), ("D", source)]:
+    pair = {"plan": plan, "before": record(source), "after": record(text)}
+    (out / (name + ".json")).write_text(json.dumps(pair))
+    if text is not None:
+        (out / (name + ".txt")).write_bytes(text.encode())
+    print(name, pair["after"]["visit"], repr(text))
+PY
+```
+
+Run in the same shell. The ordinary rank check below compares the complete two-item lists. The byte check uses the approved lines written out independently. Replay’s plain checklist also checks required context, so it is stronger than the rank check alone.
+
+```sh
+python3 -ESB - "$work" <<'PY'
+import json, sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+approved = b"[doors] Doors open at 10.\n[school] Friday school groups enter at 9."
+for name in "ABCD":
+    pair = json.loads((root / (name + ".json")).read_text())
+    same = pair["before"]["visit"]["hits"] == pair["after"]["visit"]["hits"]
+    path = root / (name + ".txt")
+    exact = path.read_bytes() == approved if path.exists() else "unknown"
+    print(name, "same ranks", same, "exact wording", exact)
+PY
+python3 -B -m retrieval_replay replay "$work/A.json" --plain
+python3 -B -m retrieval_replay replay "$work/B.json" --plain
+python3 -B -m retrieval_replay replay "$work/C.json" --plain
+python3 -B -m retrieval_replay replay "$work/D.json" --plain
+python3 -B -m retrieval_replay diagnose "$work/C.json"
+python3 -B -m retrieval_replay repair "$work/C.json" "$work/D.json"
+```
+
+| Run | Same ranks | Replay | Exact input | Review decision |
+| --- | --- | --- | --- | --- |
+| A | Yes | PASS (0) | No | Hold. Both headers survive, but the school line says 8. Compare the indexed copy with the approved notice and the final text to locate the edit. |
+| B | Yes | INCONCLUSIVE (2) | Unknown | Recover the handoff recording. An observed empty input would prove absence. |
+| C | Yes | HOLD (1) | No | The school page ranks second but its line is absent. Restore the second line in assembly and keep the ranking fixed. |
+| D | Yes | PASS (0) | Yes | Working control. Both approved lines survive. Replay verifies it as a repair for C using the original baseline and plan. |
+
+**Change one thing.** Restore the school hour from 8 to 9, keeping both IDs. That takes A to D. Will the same repair command certify this correction?
+
+```sh
+python3 -B -m retrieval_replay repair "$work/A.json" "$work/D.json"
+```
+
+It exits 2. A already passed the ID checks, so there was no recorded ID loss to repair. Use the independent wording comparison above to confirm that D restores the approved hour. For C to D, the missing ID returns and Replay prints `REPAIR VERIFIED` with exit 0.
+
+The first observed gap in C lies between ranking and the recorded input. The recording alone cannot tell you whether a filter or a size limit caused it. A needs a separate wording check even after an ID-based PASS. This exercise compares fixed synthetic lines exactly. It cannot assess paraphrases or the answer a model gives.
+
+</details>
 
 ## Try the case
 
@@ -117,6 +218,8 @@ The café notice takes 82 bytes, the separator 2 and the fee 31. Together they o
 At 112 bytes, the 82-byte hours notice leaves 30 bytes. The separator and fee need 33. At 115 bytes the fee fits, but the boat permit stays third. Only the key return passes both checks at 112 bytes. Hold the change. To verify the rollback, return to the original budget and baseline. The [example](../examples/compare.py) records IDs and simulates inputs. It cannot establish what a real model received.
 
 ## Verify the repair
+
+Start with a reproduced HOLD. If the IDs already pass but the wording is wrong, [verify the corrected text independently](#review-a-new-capture). If the capture is missing, recover it first.
 
 Use the same shell as the [boat hire exercise](#try-the-case). Generate `$work/base` in its first block and `$work/b115` inside the reveal before testing the budget declaration.
 
@@ -309,6 +412,16 @@ PYTHONPATH=src python3 -B -m retrieval_replay verify examples/handover.json "$re
 Open `index.html` inside the new evidence directory. Compare it with `cases.csv` and `report.json`. Both commands exit **1** because the evidence still shows a loss. `VERIFIED | HOLD` means the report reproduced exactly and the change remains blocked. Only run these commands against trusted synthetic inputs.
 
 ## Inspect and replay
+
+**HOLD the original change.** A first-place gain on the locker question hides a first-place loss on the badge question. The rule protects each question separately.
+
+| Required source | Before | Change | Repair |
+| --- | --- | --- | --- |
+| Current badge guide | 1st (`badge-v1`) | 2nd (`badge-v2`) | 1st (`badge-v2`) |
+| Locker deposit | 2nd | 1st | 1st |
+| Correct first results | 1/2 | 1/2 | 2/2 |
+
+The repair restores the current guide to first place and keeps the locker gain. [Inspect the saved orders](../src/retrieval_replay/demo.py). This example tests ranking only.
 
 Run the lines separately in the same shell. The export creates a new file under a temporary directory. Discard that directory to undo it.
 

@@ -2,17 +2,28 @@
 
 A search change puts the locker deposit first but moves the badge replacement guide down a place. The number of correct first results stays the same. **Would you ship the change?**
 
-Retrieval Replay compares the old and new results for each question. It shows which sources moved, checks what the app recorded in the model input and lets you test a repair.
+**Review the evidence** · [Compare ranks before the change, after it and after repair](docs/field-guide.md#inspect-and-replay). If the right page ranks well but the answer is incomplete, [compare ranked and packed source IDs](docs/field-guide.md#two-ways-to-lose-evidence).
+
+**Try it yourself** · Leave those tables closed until you’ve made your call.
 
 ## First offline run
 
-From a source copy on Linux with CPython 3.12, run this synthetic check. No install, account, model or network is needed.
+The first command tests the **repair**. The rule protects every correct first result. Predict which question will fail when you remove `repaired`.
+
+Run from a source copy on Linux with CPython 3.12. This synthetic check needs no install, account, model or network.
 
 ```sh
 PYTHONPATH=src python3 -B -m retrieval_replay demo repaired
 ```
 
+<details>
+<summary>Check the repair and the original change</summary>
+
 Look for `Questions with a valid first hit | 1/2 -> 2/2` and `PASS | no new loss on these checks` (exit 0). Now remove `repaired` and run again. The deposit rises to first. The current badge guide slips to second. A different question fails, still 1/2. Replay returns HOLD (exit 1). [Inspect both runs and verify the repair](docs/field-guide.md#inspect-and-replay).
+
+Neither run checks the model input. [Try a new capture](docs/field-guide.md#review-a-new-capture) where both sources rank well.
+
+</details>
 
 ## Where the checks fit
 

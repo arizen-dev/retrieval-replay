@@ -39,6 +39,7 @@ Use the [metric guide](operations.md#design-the-comparison) to choose a diagnost
 
 | What you want to improve | Change first | Hold fixed and inspect |
 |---|---|---|
+| Correct units in table answers | [Follow a cell and its heading](chunking.md#where-did-the-unit-disappear) before changing the reader. | Same page, ranked ID and budget. Move whole columns as a control. |
 | Coverage of facts split across sections | [Change size, then overlap](chunking.md#tune-size-first-then-overlap). Try returning a parent section for a precise child hit. | Source spans and final token budget. Watch for repetitive text crowding out the exception. |
 | Recall for model numbers and paraphrases | Compare BM25 with dense retrieval, then [reciprocal rank fusion](search.md#recompute-a-fusion-decision). | Same total candidate allowance. Count what each route uniquely contributes. |
 | Vector search quality at scale | Compare [approximate and exact neighbors](search.md#is-approximation-losing-neighbors) for one embedding model. | Keep vectors fixed. Increase search effort before attributing an index miss to the encoder. |

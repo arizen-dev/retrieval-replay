@@ -29,6 +29,8 @@ First verify that the same exception reached the model in full on each run. Move
 
 ## Trace a fee to the exact lines
 
+For a table, first [check which unit reached the request](chunking.md#where-did-the-unit-disappear). The schedule below states the unit in the sentence itself.
+
 A customer asks what two K1 items cost in fees and whether pickup changes the charge. The approved schedule `F2` took effect on 1 June. For a permitted reader on 3 June, the source, index and recorded input all show these two lines.
 
 - `F2 L1` — “K1 costs $3 per item.”

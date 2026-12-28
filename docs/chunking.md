@@ -49,6 +49,59 @@ For a reproducible extraction, retain the source ID and revision, a digest of th
 
 Give a new passage a distinct identity when its revision or boundaries change. Keep the parent and source span so evaluation can follow the same fact across re-chunking. Reconcile expected pages and spans against indexed records, including deletions. A file digest alone cannot detect two parsers producing different text from identical input.
 
+### Where did the unit disappear?
+
+A customer asks for the East fee on two crates. Page 2 of the approved schedule `M7` shows this row. The heading supplies the unit and the column supplies the region.
+
+| Route | East (USD per crate) | West (USD per crate) |
+|---|---:|---:|
+| Ferry | 3 | 7 |
+
+A search finds `M7` and the answer says $14. Do you need a better table reader? **First predict** which change a new extractor could fix. All cases below keep the source page, row and ranked ID fixed.
+
+Run this example with Python 3.12. It uses hand-built snapshots of the extracted row and the final request. It computes the total each snapshot supports. It does not parse a PDF or run a model.
+
+```sh
+python3 -ESB - <<'PY'
+east, west = "East (USD per crate)", "West (USD per crate)"
+original = [(east, 3), (west, 7)]
+swapped = [(west, 3), (east, 7)]
+bare = [("East", 3), ("West", 7)]
+
+def fee(row):
+    values = [value for label, value in row if label == east]
+    return 2 * values[0] if len(values) == 1 else "unknown"
+
+for case, extracted, delivered in [
+    ("intact", original, original),
+    ("read", swapped, swapped),
+    ("render", original, swapped),
+    ("move", original[::-1], original[::-1]),
+    ("clip", original, bare),
+]:
+    print(case, fee(extracted), fee(delivered))
+PY
+```
+
+<details>
+<summary>Find the first mismatch with the page</summary>
+
+| Case | Extracted total | Delivered total | Next action |
+|---|---:|---:|---|
+| Intact | $6 | $6 | If the answer still says $14, inspect the calculation and displayed answer. |
+| Read | $14 | $14 | The reader attached the wrong heading. Repair extraction and rebuild affected passages. |
+| Render | $6 | $14 | The request builder paired labels with the wrong cells. Fix that pairing and replay the same hits. |
+| Move | $6 | $6 | Whole columns moved together. Accept the new order. |
+| Clip | $6 | Unknown | The request dropped “per crate.” Restore the unit before multiplying. |
+
+The two $14 requests look identical. Without the extracted row you cannot tell which component to repair. If the final request was never recorded, leave delivery unresolved. Replay can compare recorded IDs. This check also needs the actual labels and values.
+
+</details>
+
+For a regular export, carry each header with its value and check the pair against an approved row. Checking only that the words “East” and “West” survived would miss both swaps. If merged headings or page breaks defeat that rule, try a layout-aware reader on those pages. Keep the region coordinates so a reviewer can check which heading spans each cell. Compare correct bindings and abstentions on the same pages at the same request budget. Pay for extra processing and region review only if it fixes missed bindings without breaking the column-move control.
+
+[Trace the delivered claim](operations.md#trace-a-fee-to-the-exact-lines) when the correct words arrived. [Choose a different experiment](optimization.md#choose-the-next-experiment) if the passage never ranked.
+
 ## Choose a boundary and a fallback
 
 | Starting method | When it works | What to measure before keeping it |

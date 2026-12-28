@@ -21,6 +21,7 @@ Retrieval Replay checks the records you or the synthetic lab supply. Its command
 
 | What changed? | Smallest useful test |
 | --- | --- |
+| A fee has the right source and the wrong total | [Compare the header and value at extraction and delivery](chunking.md#where-did-the-unit-disappear). |
 | A citation looks plausible | [Trace each claim to the exact lines](operations.md#trace-a-fee-to-the-exact-lines). Separate an unsupported claim from a missing passage. |
 | An exception appears to be lost in the middle | [Vary its position](operations.md#test-for-lost-evidence-in-the-middle) after checking what actually fit. |
 | A new source has no judgment | [Review the pooled results blind](operations.md#rejudge-a-new-source-before-comparing-ranks) and [rescore both runs](operations.md#why-rescore-the-baseline). |

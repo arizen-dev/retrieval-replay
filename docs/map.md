@@ -2,7 +2,7 @@
 
 A customer asks, “Can I return an engraved item after ten days?” A search system can find the 30-day rule, put it first and still omit the exception that determines the answer. Follow that question from the policy owner to the final response.
 
-[Learn by running](#learn-by-running) · [Choose a baseline](#choose-a-baseline) · [Diagnose a failure](#diagnose-a-failure) · [Record a decision](field-guide.md#reuse-the-worksheet)
+[First run](../README.md#first-offline-run) · [Learn by running](#learn-by-running) · [Choose a baseline](#choose-a-baseline) · [Diagnose a failure](#diagnose-a-failure) · [Record a decision](field-guide.md#reuse-the-worksheet)
 
 | Phase | Input → output | Decision before moving on |
 | --- | --- | --- |

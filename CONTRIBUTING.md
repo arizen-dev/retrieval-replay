@@ -19,3 +19,14 @@ mypy src/retrieval_replay
 For a small reproducer, run `PYTHONPATH=src python3 -B -m retrieval_replay demo repaired --export fresh.json` in a clean directory with the source tree, then change only `after.badge.hits` to `["badge-v1","badge-v2"]`. Replay should now HOLD even though the same ID ranks first on both sides. See [the version test](tests/test_cli.py).
 
 Keep reviews specific and respectful. Explain the decision that changes and how a maintainer can reproduce it. Contributions use the [MIT license](LICENSE).
+
+## Refresh the evidence diagram
+
+The [worked comparison](docs/field-guide.md#two-ways-to-lose-evidence) uses simulated ranks. After a change, check both rows against `examples/compare.py` at 112 bytes. Raise the limit to 115. The fee should return while the permit stays third. With D2 0.7.1, from the source root run
+
+```sh
+d2 validate docs/figures/evidence.d2
+d2 --layout=elk --elk-padding='[top=50,left=12,bottom=12,right=12]' --elk-nodeNodeBetweenLayers=30 --elk-edgeNodeBetweenLayers=12 --scale=1 docs/figures/evidence.d2 docs/figures/evidence.png
+```
+
+Include the source and PNG together. Check the figure at phone width, with images disabled and on a dark background. Keep the claim in the surrounding text.

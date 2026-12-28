@@ -106,6 +106,16 @@ The café notice takes 82 bytes, the separator 2 and the fee 31. Together they o
 
 </details>
 
+## Two ways to lose evidence
+
+**A page can fall below the ranking cutoff and still fit in the input.** Read each example from the three ranked hits down to the simulated input. The first two positions are a check on ranking. The packer can read all three hits.
+
+<img src="figures/evidence.png" width="340" alt="The locker fee is second but absent from the packed input. The permit falls to third but remains in the input.">
+
+[Figure source (D2)](figures/evidence.d2) · [Open full size](figures/evidence.png) · [Run the comparison](#try-the-case)
+
+At 112 bytes, the 82-byte hours notice leaves 30 bytes. The separator and fee need 33. At 115 bytes the fee fits, but the boat permit stays third. Only the key return passes both checks at 112 bytes. Hold the change. To verify the rollback, return to the original budget and baseline. The [example](../examples/compare.py) records IDs and simulates inputs. It cannot establish what a real model received.
+
 ## Verify the repair
 
 Use the same shell as the [boat hire exercise](#try-the-case). Generate `$work/base` in its first block and `$work/b115` inside the reveal before testing the budget declaration.

@@ -56,7 +56,15 @@ python3 -B -m retrieval_replay diagnose "$work/test/changed.json"
 python3 -B -m retrieval_replay repair "$work/test/changed.json" "$work/test/repaired.json"
 ```
 
-The permit drops to third. The locker fee stays second but no longer fits the evidence budget. Reverting the simulated reranker gives `REPAIR VERIFIED` and exit 0. [Work through the 114/115-byte boundary](docs/field-guide.md#try-the-case).
+**After reranking, only one of three questions passes both checks.** The top two still cover two questions. The 112-byte input also covers two. They are different pairs.
+
+| Question | All required IDs in top two? | All in packed input? |
+| --- | --- | --- |
+| Boat hire | No, permit third | Yes |
+| Locker fee | Yes, fee second | No, only hours fit |
+| Key return | Yes | Yes |
+
+Read the [rank and packing diagram](docs/field-guide.md#two-ways-to-lose-evidence), then [test 114 and 115 bytes](docs/field-guide.md#try-the-case). Reverting the simulated reranker under the original limit gives `REPAIR VERIFIED` and exit 0. The [separate packing exercise](docs/field-guide.md#inspect-the-packed-bytes) changes how passages are selected and counts ID labels in its budget.
 
 Read the verdict and exit together. Missing observations or invalid inputs can return INCONCLUSIVE (2). An import failure can also exit 1.
 

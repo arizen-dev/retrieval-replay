@@ -71,11 +71,26 @@ Use the same notice to compare these **designs**. Only fixed pairs and the hand-
 | [Semantic boundaries](https://developers.llamaindex.ai/python/framework-api-reference/node_parsers/semantic_splitter/) | An embedding model and a threshold for changes between neighboring sentence groups. | A shift from hours to races can look like a new topic. | Freeze the threshold on other notices. Record whether the cut falls before the exception or before the south rule, plus embedding work. |
 | [Late chunking](https://arxiv.org/abs/2409.04701) | A long-context encoder exposing token vectors and a mapping from tokens to spans. | The exception vector can reflect the north rule while the stored text still omits it. | Hold spans fixed. Compare encoding each separately with encoding the permitted notice together and then averaging token vectors within each span. Check rank and delivered lines separately. |
 
-Late chunking changes **when context enters the vector**. [Adding a short description](https://www.anthropic.com/research/contextual-retrieval) changes the text indexed for each passage. Parent expansion changes what the reader receives after search. Keep generated descriptions separate from source evidence. If only one sentence can be returned, better vectors alone cannot deliver both sentences. Try the section or a permitted neighbor first.
+Late chunking changes **when context enters the vector**. [Prefixing a passage with a short description](https://www.anthropic.com/research/contextual-retrieval) changes the text indexed for each passage. Parent expansion changes what the reader receives after search. Keep generated descriptions separate from source evidence. If only one sentence can be returned, better vectors alone cannot deliver both sentences. Try the section or a permitted neighbor first.
 
 Late chunking pools a span into one vector at indexing time. [Late interaction](paths.md) keeps multiple vectors for matching at query time. A [cross-encoder](cross-encoders.md) reads the query and each shortlisted passage together to score the pair. None of these steps automatically appends a missing line.
 
 Keep authorization boundaries intact even during embedding. Split differently restricted text before joint encoding. If a neighboring rule changes, rebuild the affected context window and compare the old and new revisions before switching indexes.
+
+## Tune size first, then overlap
+
+Keep one hit and 45 bytes. Start with two lines per window and zero overlap. Use [the same scorer and packer](../examples/chunks.py) to vary one setting at a time. The table shows the groups passed to `trace(groups, 45)` and the result for this notice.
+
+| Lines / overlap | Groups in source order | Winning lines | Packed lines |
+| --- | --- | --- | --- |
+| 2 / 0 | `[[0,1],[2,3]]` | 0, 1 | 0, 1 |
+| 1 / 0 | `[[0],[1],[2],[3]]` | 1 | 1 |
+| 3 / 0 | `[[0,1,2],[3]]` | 0, 1, 2 | 0, 1 |
+| 2 / 1 | `[[0,1],[1,2],[2,3]]` | 0, 1 | 0, 1 |
+
+Three lines retrieve the exception, but the heading consumes space. One line of overlap creates the right pair. It ties the first pair on three query words and the scorer keeps the first. Use the section here. It delivers both lines without duplicating text.
+
+For longer prose, try 256 tokens with no overlap, then 128 and 512 if the encoder can fit them with any added text. Use its tokenizer. Compare complete delivered evidence on development questions. At the best size, try 10% overlap only if a split still separates required spans. Count new losses, duplicate bytes and index growth. Keep zero overlap on a tie. Confirm the choice once on untouched questions. These starting values still need validation on your corpus.
 
 ## Compare two designs fairly
 

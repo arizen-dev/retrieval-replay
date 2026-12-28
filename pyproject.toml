@@ -27,6 +27,8 @@ source-include = [
     "ROADMAP.md",
     "SECURITY.md",
     "docs/*.md",
+    "docs/figures/evidence.d2",
+    "docs/figures/evidence.png",
     "examples/chunks.py",
     "examples/paths.py",
     "tests/test_chunks.py",

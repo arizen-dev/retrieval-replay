@@ -1,0 +1,61 @@
+# examples/compare.py — pairs(), capture(), pack() at 7d17a787b44c6f6c6a7e560a069d8ce80c318a37
+# Simulated reranking, whole pages, two LF bytes between pages.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 8
+  }
+}
+style.fill: "#FFFFFF"
+grid-columns: 1
+grid-gap: 14
+classes: {
+  band: {
+    style: {
+      fill: "#F4F7FA"
+      stroke: "#B7C7D1"
+      stroke-width: 1
+      font-color: "#1C4863"
+      font-size: 23
+      bold: true
+      border-radius: 10
+    }
+    label.near: top-center
+  }
+  order: {
+    width: 298
+    height: 94
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#3D739C"
+      font-color: "#193A53"
+      font-size: 22
+      border-radius: 8
+    }
+  }
+  loss: {
+    width: 298
+    height: 94
+    style: {
+      fill: "#FFF2D7"
+      stroke: "#C1842D"
+      font-color: "#724604"
+      font-size: 22
+      border-radius: 8
+    }
+  }
+}
+packing: "Packing loss · bike fee" {
+  class: band
+  direction: down
+  ranked: "hours → fee → bike\nFee stays at rank 2." {class: order}
+  input: "Packed input · hours only\n82 + 2 + 31 = 115 bytes\nOnly 112 bytes available." {class: loss}
+  ranked -> input: {style.stroke: "#3D739C"}
+}
+ranking: "Rank loss · boat hire" {
+  class: band
+  direction: down
+  ranked: "dock → weather → permit\nPermit falls from 2 to 3,\noutside the top 2." {class: loss}
+  input: "Packed input · all three\nThe permit still fits." {class: order}
+  ranked -> input: {style.stroke: "#3D739C"}
+}

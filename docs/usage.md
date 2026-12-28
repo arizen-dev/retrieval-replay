@@ -1,5 +1,7 @@
 # Compare two local retrievers
 
+[System map](map.md) · [First offline run](../README.md#first-offline-run) · [Diagnose a change](field-guide.md#try-the-case)
+
 Use synthetic data and trusted test services. A service can log questions, forward them or incur charges. Retrieval Replay cannot control what the service does. The exported JSON includes question text, ranked and recorded context IDs, scores, stage names and the report. Keep it private.
 
 ## Install from source

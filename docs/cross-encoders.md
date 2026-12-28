@@ -12,6 +12,8 @@ The [local example](../examples/compare.py) uses simulated lexical, dense and re
 
 **Exercise.** Capture three hits, protect the first two and require the final evidence independently. Before inspecting the verdict, write down the outcome you would expect if all three hits still contained the correct pages. Would increasing the byte limit fix every loss?
 
+Inspect the [three source records](field-guide.md#try-the-case) before you look at the verdict. Boat hire needs dock and permit, locker hire needs fee, and key return needs keys. The longer locker notice takes 82 UTF-8 bytes, the separator 2 and the fee 31. The packer stops at the first page that will not fit. Predict which requirement is still at risk even when the fee fits.
+
 Run separately in one shell from the source root. The comparisons deliberately return HOLD (1).
 
 ```sh
@@ -37,7 +39,7 @@ At 114 bytes the candidate pool contains complete support on 3/3 questions. The 
 
 </details>
 
-Verify the rollback under the original 114-byte plan.
+Compare your diagnosis with the [rank and packing diagram](field-guide.md#two-ways-to-lose-evidence). Its starting budget is 112 bytes. Verify your rollback here under the original **114-byte** plan.
 
 ```sh
 python3 -B -m retrieval_replay repair "$work/a/changed.json" "$work/a/repaired.json"

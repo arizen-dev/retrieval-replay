@@ -60,6 +60,23 @@ Give a new passage a distinct identity when its revision or boundaries change. K
 
 For **parent expansion**, search permitted children, resolve each hit to the same parent revision, then authorize the additional span before reading it. Merge overlapping spans by source and position. Keep the hit location for citation. If a parent crosses a permission boundary, restrict expansion to permitted material and abstain if a necessary qualification is unavailable. Test a revoked parent and an amended parent against an already indexed child.
 
+## When the section boundary is unreliable
+
+Use the same notice to compare these **designs**. Only fixed pairs and the hand-marked section run in the example. Allow one search hit and 45 UTF-8 bytes of final evidence. Log the original line numbers after any expansion. A useful hit delivers lines 1 and 2 together. At 44 bytes even a perfect grouping needs a different delivery plan.
+
+| Choice | What it needs | Failure to look for on the notice | Check at the same budget |
+| --- | --- | --- | --- |
+| [Recursive splitting](https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter) | Ordered separators and a size limit in a named unit. Try paragraphs, then lines, then words. | A short heading fits beside line 1 and pushes the exception into the next group. | Inspect the actual cut. Compare keeping the heading as metadata with including its bytes in the passage. |
+| Sentence boundaries | A sentence splitter suited to the language and reliable reading order. | “Closed on race days.” stands alone and names no pool. | Compare one sentence with the same hit plus its next sentence. Check that the north exception never attaches to the south rule. |
+| [Semantic boundaries](https://developers.llamaindex.ai/python/framework-api-reference/node_parsers/semantic_splitter/) | An embedding model and a threshold for changes between neighboring sentence groups. | A shift from hours to races can look like a new topic. | Freeze the threshold on other notices. Record whether the cut falls before the exception or before the south rule, plus embedding work. |
+| [Late chunking](https://arxiv.org/abs/2409.04701) | A long-context encoder exposing token vectors and a mapping from tokens to spans. | The exception vector can reflect the north rule while the stored text still omits it. | Hold spans fixed. Compare encoding each separately with encoding the permitted notice together and then averaging token vectors within each span. Check rank and delivered lines separately. |
+
+Late chunking changes **when context enters the vector**. [Adding a short description](https://www.anthropic.com/research/contextual-retrieval) changes the text indexed for each passage. Parent expansion changes what the reader receives after search. Keep generated descriptions separate from source evidence. If only one sentence can be returned, better vectors alone cannot deliver both sentences. Try the section or a permitted neighbor first.
+
+Late chunking pools a span into one vector at indexing time. [Late interaction](paths.md) keeps multiple vectors for matching at query time. A [cross-encoder](cross-encoders.md) reads the query and each shortlisted passage together to score the pair. None of these steps automatically appends a missing line.
+
+Keep authorization boundaries intact even during embedding. Split differently restricted text before joint encoding. If a neighboring rule changes, rebuild the affected context window and compare the old and new revisions before switching indexes.
+
 ## Compare two designs fairly
 
 Freeze a set of answer claims with source spans independent of chunk IDs. Include a short fact, a cross-boundary exception and a similar heading in another section. Build two indexes from the same authorized snapshot. Keep the query, retrieval depth, encoder and final input budget fixed. Record both retrieved and packed support. Larger passages can buy more source coverage per hit, so report retrieved bytes as well as hit counts.

@@ -88,7 +88,21 @@ Keep one hit and 45 bytes. Start with two lines per window and zero overlap. Use
 | 3 / 0 | `[[0,1,2],[3]]` | 0, 1, 2 | 0, 1 |
 | 2 / 1 | `[[0,1],[1,2],[2,3]]` | 0, 1 | 0, 1 |
 
-A three-line window retrieves the exception, but the heading takes up space the exception needs in the request. Overlapping the two-line windows creates the right pair. It ties the first pair on three query words, so the scorer keeps the first. For this notice the section works best because it delivers both lines without duplicating text.
+A three-line window retrieves the exception, but the heading takes up space the exception needs in the request. Overlap creates a window with both required lines. Why does the scorer still choose the heading and the opening time?
+
+From the source root, reverse the order of the windows while keeping the lines within each window in order. Each call returns the winning lines and the packed lines.
+
+```sh
+python3 -ESB - <<'PY'
+from examples.chunks import trace
+
+windows = [[0, 1], [1, 2], [2, 3]]
+print(trace(windows, 45))
+print(trace(windows[::-1], 45))
+PY
+```
+
+In source order, the result is `([0, 1], [0, 1])`. Reversing the windows gives `([1, 2], [1, 2])`. Both windows match the same three query words. The scorer keeps the first tied window it encounters. Only the second run includes the race-day closure. The section split delivers both lines at 45 bytes without relying on that tie or duplicating text.
 
 For longer prose, try 256 tokens with no overlap, then 128 and 512 if the encoder can fit them with any added text. Use its tokenizer. Compare complete delivered evidence on development questions. At the best size, try 10% overlap only if a split still separates required spans. Count new losses, duplicate bytes and index growth. Keep zero overlap on a tie. Confirm the choice once on untouched questions. These starting values still need validation on your corpus.
 

@@ -356,7 +356,7 @@ Check the approved edition against the indexed span, then the actual delivered s
 
 </details>
 
-Copy this record for the next change.
+Copy this record for the next change. For each disputed claim, record references so the passages can stay in their approved location. Mark any passage you could not inspect as unknown.
 
 ```text
 Decision, owner and observation that would reverse the call
@@ -365,6 +365,11 @@ Query slice, held-out split and independent requirements
 Baseline and candidate, one changed variable
 Capture k, protected prefix, packing rule, unit and budget
 Required IDs, ranked positions, final context, missing observations
+Approved passage reference (source revision and span)
+Indexed passage reference (index version, chunk and span)
+Passage actually delivered to the model (request reference and span)
+Cited claim (answer reference, claim and cited span)
+First observed difference, or cause unknown if only IDs are available
 Questions gained, lost and unchanged, refusal and citation checks
 Latency, attempts, spend and denominators
 Smallest discriminating check and observed result

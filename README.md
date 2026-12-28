@@ -1,16 +1,16 @@
 # Retrieval Replay
 
-A search change puts the locker deposit first but moves the badge replacement guide down a place. The number of correct first results stays the same. **Would you ship the change?**
+Retrieval Replay helps search engineers test a change before release. The Python command-line tool compares two runs on the same questions. It checks source rankings and, when recorded, the source IDs in the model input. After a fix, it checks the repair against the original run.
 
-**Review the evidence** · [Compare ranks before the change, after it and after repair](docs/field-guide.md#inspect-and-replay). If the right page ranks well but the answer is incomplete, [compare ranked and packed source IDs](docs/field-guide.md#two-ways-to-lose-evidence).
+The [system map](docs/map.md) covers retrieval-augmented generation (RAG) from source preparation through search and ranking to answer evaluation. Replay checks the records you supply. A matching ID can hide an edited passage, so check the wording and the answer separately.
 
-**Try it yourself** · Leave those tables closed until you’ve made your call.
+The field guide shows [how rankings change after a repair](docs/field-guide.md#inspect-and-replay) and [where a source can disappear on its way to the model](docs/field-guide.md#two-ways-to-lose-evidence). Start with the [first offline run](#first-offline-run) to try the review before seeing the results.
 
 ## First offline run
 
-The first command tests the **repair**. The rule protects every correct first result. Predict which question will fail when you remove `repaired`.
+A search change moves the locker deposit to first place but drops the current badge replacement guide to second. The number of correct first results stays the same. The release rule protects each previously correct first result. Would you keep the change?
 
-Run from a source copy on Linux with CPython 3.12. This synthetic check needs no install, account, model or network.
+Run the **repair** first, then remove `repaired` to test the original change. Use CPython 3.12 from the source root on Linux. The example uses synthetic data and needs no installation, account, model or network.
 
 ```sh
 PYTHONPATH=src python3 -B -m retrieval_replay demo repaired
@@ -19,7 +19,7 @@ PYTHONPATH=src python3 -B -m retrieval_replay demo repaired
 <details>
 <summary>Check the repair and the original change</summary>
 
-Look for `Questions with a valid first hit | 1/2 -> 2/2` and `PASS | no new loss on these checks` (exit 0). Now remove `repaired` and run again. The deposit rises to first. The current badge guide slips to second. A different question fails, still 1/2. Replay returns HOLD (exit 1). [Inspect both runs and verify the repair](docs/field-guide.md#inspect-and-replay).
+Look for `Questions with a valid first hit | 1/2 -> 2/2` and `PASS | no new loss on these checks` (exit 0). Without `repaired`, the total stays at 1/2, but the badge question now fails. Replay returns HOLD (exit 1). [Inspect both runs and verify the repair](docs/field-guide.md#inspect-and-replay).
 
 Neither run checks the model input. [Try a new capture](docs/field-guide.md#review-a-new-capture) where both sources rank well.
 
@@ -27,25 +27,21 @@ Neither run checks the model input. [Try a new capture](docs/field-guide.md#revi
 
 ## Where the checks fit
 
-In retrieval-augmented generation (RAG), an app looks up sources and fits selected passages into a request before a model writes an answer. A fee can rank second but get squeezed out by a long notice about opening hours. [Try the three questions](#run-a-change-review) or [trace the two failures](docs/field-guide.md#two-ways-to-lose-evidence).
+A search result can rank well and still be left out of the request. For example, a long notice about opening hours can use up the space needed for a fee schedule. To check for this loss, record the source IDs again after the application has selected the passages that fit.
 
-Your app enforces permissions. Give Replay two saved runs or connect two local endpoints. Each source has an identifier (ID). The first demo checks ranks alone. The example below also checks which IDs the app recorded after fitting passages into the request.
+Your application must enforce access permissions. Replay can read two saved runs or collect them from two local endpoints. The first demo checks ranks alone. The [change review](#run-a-change-review) checks both the ranking and the recorded input.
 
 <img src="docs/figures/overview.png" width="382" alt="The app records ranked and selected source IDs before and after a change. Replay checks each question against the plan, then tests repairs against the same starting run.">
 
 [Figure source (D2)](docs/figures/overview.d2) · [Open full size](docs/figures/overview.png)
 
-A new ranking loss or a failed input requirement means HOLD. A missing required recording means INCONCLUSIVE. After a fix, repeat the same checks against the original run. PASS can leave an old ranking miss in place. Even a matching ID can hide an edited rule. [Check the wording](docs/field-guide.md#check-the-actual-wording) and [verify the answer](docs/operations.md#verify-the-last-handoff) separately.
+HOLD means a protected result got worse or a required check failed. If the required recording is missing, the result is INCONCLUSIVE. A PASS can still leave an older miss unresolved. [Check the wording](docs/field-guide.md#check-the-actual-wording) and [verify the answer](docs/operations.md#verify-the-last-handoff) separately.
 
 ## Choose a route
 
-| Goal | Start here | What you will decide |
-| --- | --- | --- |
-| Learn the field | [RAG system map](docs/map.md) → [offline exercises](docs/map.md#learn-by-running) | Where retrieval ends, what the model receives and what needs independent checking |
-| Design a system | [Compare baselines](docs/map.md#choose-a-baseline) → [advanced options](docs/map.md#when-to-add-another-stage) | Whether a lookup, a search index or a more complex route earns its cost |
-| Debug a regression | [Find your symptom](docs/map.md#diagnose-a-failure) → [inspect a capture](docs/field-guide.md#same-score-different-questions) | Which question changed and which observation to collect next |
-| Test your retriever | [Connect saved results](docs/usage.md#start-without-http) or [local endpoints](docs/usage.md#capture-and-review) | What to record and how to protect evidence |
-| Review a release | [Calculate coverage](docs/field-guide.md#evaluate-a-release) → [fill in the worksheet](docs/field-guide.md#reuse-the-worksheet) | What to hold, what remains unknown and when to roll back |
+- **Designing a retriever.** [Choose a baseline](docs/map.md#choose-a-baseline) and [decide when another stage is worth its cost](docs/map.md#when-to-add-another-stage).
+- **Investigating a regression.** [Find the symptom](docs/map.md#diagnose-a-failure) and [compare individual questions](docs/field-guide.md#same-score-different-questions).
+- **Testing your system.** Use [saved results](docs/usage.md#start-without-http) or [local endpoints](docs/usage.md#capture-and-review). [Calculate coverage](docs/field-guide.md#evaluate-a-release) and [record the release decision](docs/field-guide.md#reuse-the-worksheet).
 
 ## Topic index
 
@@ -60,7 +56,7 @@ A new ranking loss or a failed input requirement means HOLD. A missing required 
 
 ## Run a change review
 
-Use a fresh shell in the source root. Run the lines separately, since both comparisons deliberately return HOLD (1).
+This example compares a hybrid search with a simulated reranker. The first two results must contain the required sources, and the same sources must fit in the recorded input. Run the lines separately in a fresh shell from the source root. Both comparisons deliberately return HOLD (1).
 
 ```sh
 export PYTHONPATH=src
@@ -71,7 +67,7 @@ python3 -B -m retrieval_replay diagnose "$work/test/changed.json"
 python3 -B -m retrieval_replay repair "$work/test/changed.json" "$work/test/repaired.json"
 ```
 
-**After reranking, only one of three questions passes both checks.** The top two still cover two questions. The 112-byte input also covers two. They are different pairs.
+Only the key return question passes both checks. The permit falls to third but still fits in the 112-byte input. The locker fee stays second but the café hours leave too little room for it. Each check passes two of three questions, with a different failure.
 
 | Question | All required IDs in top two? | All in packed input? |
 | --- | --- | --- |

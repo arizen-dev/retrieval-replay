@@ -2,11 +2,15 @@
 
 [System map](map.md) · [Passage design](chunking.md) · [Reranking](cross-encoders.md)
 
-A customer asks for the “K1 fee.” The price list calls it the “K1 charge per order.” A search for the code can match those exact characters. A second customer asks “How much do I pay for each delivery?” Search may connect the different wording, but one order can have several deliveries. Check the current, permitted price rule and its unit before quoting it.
+The choice of search method depends on how people ask for information and which details the match must preserve. A search for “K1 fee” can match the code in “K1 charge per order.” A customer who asks “How much do I pay for each delivery?” gives you no code and uses different words. Even if search finds the same price list, one order can have several deliveries. Check the current, permitted rule and its unit before quoting a price.
 
-**Lexical search** matches words or codes in the question with terms in passages. Each passage uses few of the terms in the full vocabulary, so its representation is called sparse. **Dense search** encodes a question and each passage as lists of numbers called vectors, or embeddings. Nearby vectors can surface a paraphrase even when the words differ. They can also put a plausible but wrong code first. **Hybrid search** combines both result lists.
+**Lexical search** matches words or codes in the question with terms in passages. Each passage uses few of the terms in the full vocabulary, so its representation is called sparse.
 
-Change “K1 fee” to “K2 fee” to test whether the system respects the code. Keep the delivery question as a separate test. Which route finds an applicable rule, and which introduces a tempting wrong one?
+**Dense search** represents questions and passages as lists of numbers called vectors, or embeddings. Nearby vectors can surface a paraphrase even when the words differ. They can also put a plausible but wrong code first.
+
+**Hybrid search** combines the two result lists. To judge what each method contributes, keep the questions and permitted sources the same across methods.
+
+For example, change “K1 fee” to “K2 fee” to test whether each method respects the code. Keep the delivery question as a separate test of whether the rule actually applies.
 
 ## Freeze the comparison
 
@@ -42,7 +46,7 @@ Approximate nearest-neighbor search (ANN) trades exactness for a smaller search 
 
 Use reciprocal rank fusion (RRF) when the lists have complementary evidence and different score scales. Each occurrence of an ID contributes `1 / (60 + position)` in this example. Positions start at one. A missing ID contributes zero. Resolve ties by ID. The constant 60 controls how much relative weight early positions get. It is separate from the number of results to keep.
 
-From the source root, inspect the actual ranks in [compare.py](../examples/compare.py). The calculation runs locally on invented orders. It runs neither BM25 nor an embedding model on the price questions.
+The exercise switches from prices to boat hire so you can follow the same results into the reranking exercise. From the source root, inspect the ranks in [compare.py](../examples/compare.py). The code computes fusion locally from invented orders. It runs neither BM25 nor an embedding model on the price questions.
 
 **Predict before checking.** Dock ranks first in both lists. Lexical ranks permit second and weather third. Dense reverses those last two. What can a reranker recover if each route contributes only its first result?
 
@@ -75,7 +79,9 @@ At depth one, the permit cannot be rescued downstream. At three, both lower scor
 
 Compare lexical alone, dense alone and fusion. Record depth per input list, distinct IDs in the union, reranker capacity and final byte or token limit. Two lists of 50 can expose up to 100 candidates. Give a single-route comparator a comparable opportunity or disclose that difference. Count candidates read as well as elapsed time.
 
-Use this decision rule on matched questions. If the union lacks a required source, revisit [source boundaries](chunking.md) or query scope. If it survives the union but misses the shortlist, examine fusion depth, duplicate weighting and ties. If it reaches the shortlist but falls below the final cutoff, [test a cross-encoder](cross-encoders.md). Keep a single route when the second contributes no necessary evidence at the agreed cost. When a route times out, label the degraded run and record what was unavailable.
+For each question, follow the required source from the combined results to the final ranking. If neither route found it, revisit [source boundaries](chunking.md) or query scope. If it appeared in the union but missed the shortlist, examine fusion depth, duplicate weighting and ties. If it reached the shortlist but fell below the final cutoff, [test a cross-encoder](cross-encoders.md).
+
+Keep a single route when the second contributes no necessary evidence at the agreed cost. When a route times out, label the degraded run and record what was unavailable.
 
 The [optional local BM25 exercise](usage.md#haystack-example) runs a lexical index. The vector and ANN comparisons above require your own index. [Elastic’s RRF reference](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion) describes rank windows and constants for an engine implementation.
 

@@ -4,9 +4,11 @@
 
 ## Verify the last handoff
 
-“Can I swim in the north pool at six on race day?” The assistant says yes and cites the pool notice. You check the notice. “North pool opens at six.” The next line reads “Closed on race days.” Tell the guest the north pool is closed that day.
+When a model gives a wrong answer, trace the claim back through the model input to the retrieved passages. Then compare the proposed fix with the previous version on the same questions and decide when to roll back.
 
-**Did the closing line reach the model?** Check the exact text of the final request for that answer, if you’re allowed to inspect it. If the line is missing, look one step back. Did search return it? If all you have is the notice ID, leave the cause open.
+A guest asks, “Can I swim in the north pool at six on race day?” The assistant says yes and cites the pool notice. The notice says “North pool opens at six.” The next line reads “Closed on race days.” Tell the guest the north pool is closed that day.
+
+**Did the closing line reach the model?** If you have permission to inspect the final request for that answer, check its exact wording. If the line is missing, look back at the search results to see whether they included it. With only the notice ID, the cause remains open.
 
 | Last observation | What it establishes | Next controlled change |
 | --- | --- | --- |
@@ -25,7 +27,9 @@ To test order sensitivity, move an unchanged exception to the beginning, middle 
 
 ## Design the comparison
 
-Freeze question, audience, cutoff date, authorized source snapshot, expected spans and allowed alternatives independently of either system. A question may require **all** of several facts, **any** one equivalent edition or a refusal. A development failure becomes a regression test. Keep its paraphrases, editions and derived cases out of the untouched decision set. Reserve a later time window to check freshness. Use blind review for disputed labels and report unresolved cases separately. A [public retrieval benchmark](https://arxiv.org/abs/2104.08663) can exercise ranking but cannot certify your permissions or answer contract.
+Before comparing systems, fix the question, audience, cutoff date, authorized source snapshot, expected spans and allowed alternatives. Define them independently of either system. A question may require **all** of several facts, **any** one equivalent edition or a refusal.
+
+A failure found during development becomes a regression test. Keep its paraphrases, editions and derived cases out of the untouched decision set. Reserve a later time window to check freshness. Use blind review for disputed labels and report unresolved cases separately. A [public retrieval benchmark](https://arxiv.org/abs/2104.08663) can exercise ranking but cannot certify your permissions or answer contract.
 
 Start with a lookup or lexical baseline. Change one stage with the same allowed pool, query set, cutoff and delivery budget wherever that stage permits. When changing the index or chunker, judge against stable **source spans** and record how the candidate pool changed. Reusing the old chunk IDs makes new boundaries look like misses. Compare interacting changes only after measuring each on its own.
 
@@ -36,7 +40,11 @@ Start with a lookup or lexical baseline. Change one stage with the same allowed 
 | How early was useful evidence? | Average reciprocal first relevant rank across queries, zero for a miss. For graded labels compare discounted gain against the ideal ordering at the same depth. | A first hit says nothing about a second required source. Report undefined ideal scores separately. |
 | Did the actual request support the answer? | Fully supported requests / answerable questions. Also count unsupported answers, correct refusals, false refusals and missing captures separately. | A high accuracy among answers can hide refusal of hard questions. |
 
-**Work the pair.** In an invented set of ten questions, six were complete before and seven after. Three gained complete evidence. How many formerly complete answers were lost? Four survived, so two were lost and one remained incomplete. A no-new-loss contract holds this change. A different contract must state in advance which losses are tolerable. With scarce cases, show actual paired rows and avoid claims about population effects. The [CLI](field-guide.md#evaluate-a-release) checks recorded evidence. Use separate review for claims, latency and business outcomes.
+**Work the pair.** In an invented set of ten questions, six had complete evidence before the change and seven after. Three gained complete evidence. How many formerly complete answers were lost?
+
+Of the seven complete cases after the change, three were gains. That leaves four of the original six, so two were lost and one question remained incomplete. A release rule that allows no new losses would hold this change. If some losses are tolerable, state which ones in advance.
+
+With few cases, show the paired rows and avoid claims about population effects. The [CLI](field-guide.md#evaluate-a-release) checks recorded evidence. Review claims, latency and business outcomes separately.
 
 ## Run and recover
 

@@ -1,6 +1,8 @@
 # A map of retrieval-augmented generation
 
-A customer asks, “Can I return an engraved item after ten days?” A search system can find the 30-day rule, put it first and still omit the exception that determines the answer. Follow that question from the policy owner to the final response.
+In retrieval-augmented generation (RAG), an application looks up sources and includes selected passages in the request a model uses to answer a question. If you build or maintain that application, you need to know where a source can go missing and how to check a change before release.
+
+This map follows the sources from preparation through search and ranking to the model input and the answer. The last stage covers evaluation, rollout and recovery.
 
 [First run](../README.md#first-offline-run) · [Learn by running](#learn-by-running) · [Choose a baseline](#choose-a-baseline) · [Diagnose a failure](#diagnose-a-failure) · [Record a decision](field-guide.md#reuse-the-worksheet)
 
@@ -11,13 +13,13 @@ A customer asks, “Can I return an engraved item after ten days?” A search sy
 | [Assemble](#assemble-and-answer) | Hits → final input → claims, citations or abstention | Did the request retain each condition, and does each claim follow? |
 | [Operate](#evaluate-and-operate) | Paired observations → release review → monitoring and recovery | Which cases changed, and what would reverse the decision? |
 
-**What runs here.** The CLI compares observations supplied by you or the synthetic lab. It can inspect recorded stages, check the selected context IDs and verify a same-baseline repair. The architecture choices below describe systems you can connect. Index maintenance, access enforcement, model execution and rollout belong to those systems.
+Retrieval Replay checks the records you or the synthetic lab supply. Its command-line interface (CLI) compares runs, shows recorded search stages, checks which source IDs appear in the final input record and verifies a repair against the same baseline. The rest of the map describes the systems that produce those records. Your application and its operators maintain the index, enforce access, run the model and manage rollout.
 
 [Plan a query](query-planning.md) · [Compare SQL and graph paths](paths.md) · [Migrate an index](search.md#migrate-embeddings-and-indexes) · [Test answers and operate the system](operations.md)
 
 ## Learn by running
 
-If you can already explain how the same score hid a lost first result, go straight to [the pool notice](chunking.md#locate-the-loss-before-changing-the-split). Otherwise try the [first run](../README.md#first-offline-run). If your ranks pass but an exception goes missing, [inspect the recorded input](field-guide.md#catch-a-loss-after-ranking).
+If you already know how a score can stay the same while one question loses its first result, go straight to [the pool notice](chunking.md#locate-the-loss-before-changing-the-split). Otherwise try the [first run](../README.md#first-offline-run). If you’re investigating a missing exception and the ranks look right, [inspect the recorded input](field-guide.md#catch-a-loss-after-ranking).
 
 Before each reveal, write the one observation that would change your diagnosis.
 
@@ -42,7 +44,7 @@ For a real local lexical index, the [optional Haystack exercise](usage.md#haysta
 
 ## Choose a baseline
 
-Write the smallest supported answer first. In the example, the general rule supplies the deadline and the engraved-item clause overrides it. The test needs both. If the approved policy does not settle the question, ask the policy owner or route to review before tuning retrieval.
+Start with what a supported answer needs to say. A customer asks, “Can I return an engraved item after ten days?” Search can put the 30-day rule first and still miss the clause that overrides it for engraved items. The test needs both passages. If the approved policy leaves the question open, ask the policy owner or route it for review before tuning retrieval.
 
 | Workload | Smallest useful design | Evidence that justifies a change |
 | --- | --- | --- |
@@ -79,7 +81,7 @@ Keep the original question. Extract hard constraints such as product ID, tenant,
 | Hybrid retrieval | Each route finds required evidence the other misses | Fuse by stable passage ID. Reciprocal rank fusion adds a contribution based on each list position. Inspect each list before and after the fusion cutoff. |
 | Cross-encoder reranking | The pool contains the right evidence but its order is poor | Score the question jointly with each candidate. Compare the same shortlist with and without rescoring. Count lost exceptions and time per query. |
 
-Track **candidate coverage** before judging ranking. If the exception never entered the pool, no permutation can restore it. If it entered but fell to third, inspect the [protected window](field-guide.md#protect-a-five-page-context). If it stayed second, inspect assembly. The [fusion exercise](field-guide.md#try-the-case) computes real fusion over simulated orders. Its scores do not benchmark models.
+Check **candidate coverage** before judging the order. A reranker can move the exception up only if it entered the pool. If it fell to third, inspect the [protected window](field-guide.md#protect-a-five-page-context). If it stayed second, check which passages the application put in the request. The [fusion exercise](field-guide.md#try-the-case) computes real fusion over simulated orders. Its scores do not benchmark models.
 
 ## When to add another stage
 

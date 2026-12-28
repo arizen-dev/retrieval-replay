@@ -2,17 +2,17 @@
 
 [System map](map.md) · [Candidate retrieval](search.md) · [Repair checks](field-guide.md#verify-the-repair)
 
-A boat rental desk needs the permit rule among its first two results. Search found it in third place. A second scoring pass could move it up. What if the rule never made the list? No rearrangement can bring it back.
+**Reranking** gives the passages on a search shortlist a second scoring pass. Before trying a new scorer, check how often the shortlist already contains **every** required passage. With the candidates fixed, that fraction is the most any ordering can cover.
 
-The second pass is **reranking**. Count how many questions already have **every** required passage somewhere on the shortlist. With that list fixed, this fraction is the most any reordering can cover.
+For example, a boat rental desk needs the permit rule among its first two results. If the rule is third, a second pass could move it up. If it never reached the shortlist, look at how search chose the candidates.
 
-A **bi-encoder** can score many passages cheaply because it encodes them in advance and compares the question with each stored representation. A **cross-encoder** reads the question and one passage together so it can score how the words relate across the pair. Each new question needs a fresh calculation for every passage. Rescoring ten shortlisted passages costs ten such comparisons, even when the collection holds a million.
+A **bi-encoder** can score many passages cheaply because it encodes them in advance and compares the question with each stored representation. A **cross-encoder** reads the question and one passage together to score how their words relate. It repeats that calculation for each passage on the shortlist whenever a new question arrives. A shortlist of ten takes ten comparisons even if the collection holds a million passages.
 
 ## Isolate ordering from assembly
 
 The [local example](../examples/compare.py) uses simulated lexical, dense and reranked orders. The code combines the lists, checks that reranking preserves their members and packs whole pages. It tests the effect of a different order without running a model.
 
-The example records three hits. Its plan sets **`protect_k = 2`**. The first two results must keep the required sources. A separate check asks which whole pages fit into the model input. A third-ranked page can reach that input and still fail the ranking rule. Set both requirements before comparing runs and keep them fixed.
+The example records three hits and sets **`protect_k = 2`**. The first two results must keep the required sources. The application can still pack all three pages into the model input if they fit. That means a page in third place can reach the input even though its rank fails the check. Set both requirements before comparing runs and keep them fixed.
 
 Inspect the [three source records](field-guide.md#try-the-case). Boat hire needs dock and permit, locker hire needs fee, and key return needs keys. The longer café notice takes 82 UTF-8 bytes, the separator 2 and the fee 31. The packer stops at the first page that will not fit. Predict which loss a change from 114 to 115 bytes can repair.
 
@@ -37,7 +37,7 @@ python3 -B -m retrieval_replay diagnose "$work/b/changed.json"
 | Locker fee | Fee 2 → 2 | The first page becomes a longer café notice. The fee drops from context at 114 bytes and fits at 115. | Inspect the packed input. Restoring one byte cannot fix the permit. |
 | Key return | Keys 1 → 1 | Ranking and packed evidence remain intact. | Keep this control in the next run. |
 
-At 114 bytes the candidate pool contains complete support on 3/3 questions. The first two hits cover 2/3 and packed evidence covers 2/3. Only the key question satisfies both. At 115, packed coverage rises to 3/3 while ranked coverage stays 2/3. A global increase in context would spend more without clearing the hold.
+At 114 bytes the candidate pool contains complete support for 3/3 questions. The first two hits cover 2/3 and the packed evidence covers 2/3, but only the key question satisfies both checks. At 115 bytes the fee fits again, bringing packed coverage to 3/3. Ranked coverage stays at 2/3 because the permit is still third. Increasing the budget for every question would spend more without clearing the hold.
 
 </details>
 

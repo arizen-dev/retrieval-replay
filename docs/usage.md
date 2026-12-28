@@ -2,13 +2,13 @@
 
 [System map](map.md) · [First offline run](../README.md#first-offline-run) · [Diagnose a change](field-guide.md#try-the-case)
 
-If the fee still ranks second, did it make it into the request? [Compare saved results](#start-without-http) first. To check what survived the final cut, [record the selected sources](#verify-the-assembled-context) as well as their ranks.
+[Compare saved results](#start-without-http) from two retrievers using the same questions and a plan that names the acceptable sources. If you also need to know which passages the app put in the model request, [record the selected sources](#verify-the-assembled-context) after the app assembles it.
 
 Use synthetic data and trusted test services. A service can log questions, forward them or incur charges. Retrieval Replay cannot control what the service does. The exported JSON includes question text, ranked and recorded context IDs, scores, stage names and the report. Keep it private.
 
 ## Install from source
 
-From the source root in a fresh shell, use Linux, CPython 3.12 and uv 0.13.5. That uv release includes the pinned build backend. The following commands build offline and install the wheel in a new temporary directory. There are no runtime dependencies. Discard the directory to remove the build, cache and environment.
+On Linux, open a fresh shell in the source root with CPython 3.12 and uv 0.13.5. This version of uv includes the pinned build backend, so you can build and install the wheel offline in a new temporary directory. The CLI has no runtime dependencies. When you finish, discard the temporary directory to remove the build, cache and environment.
 
 ```sh
 work=$(mktemp -d)
@@ -79,7 +79,9 @@ Expect HOLD (1) then REPAIR VERIFIED and PASS (0). Revalidate if the package or 
 
 ## Verify the assembled context
 
-A rank cutoff approximates the input to an application that takes the first few results in order. A downstream budget, filter or template can change that input. For each question that needs a direct check, add `"require_context": true` to the plan and return `"context_ids": ["permit","fee"]` alongside `hits` on both sides. Record complete passages after the last selection step. Do not copy prompts or infer these IDs from ranks.
+A fee page can rank second and still disappear from the request if the first page takes up too much space. Even when the app takes results in order, a budget, filter or template can change which passages reach the final input.
+
+For each question that needs a direct check, add `"require_context": true` to the plan and return `"context_ids": ["permit","fee"]` alongside `hits` on both sides. Record complete passages after the last selection step. Do not copy prompts or infer these IDs from ranks.
 
 - IDs must be unique, permitted and drawn from the captured hits. Increase `k` if needed. A context list without the plan flag is a configuration error. Omit both fields for legacy ranking checks. A named score stage never substitutes for the list.
 - A missing or null list leaves the comparison open (2). An empty list records an observed empty input. The new side must contain any one acceptable source or all required sources, according to `match`. A refusal requires an empty context. A violated context requirement blocks the change (1) even if the old input was also incomplete.
@@ -99,7 +101,7 @@ Both checks hold when the budget falls from 200 to 120 characters. The two BM25 
 
 ## Capture and review
 
-Keep the installation shell open. The next command requires two running test services on the specified ports with the IDs in **the two-question example**. It sends one POST per question to each service, before first. The example uses four requests. Both URLs must use literal `127.0.0.1`, an explicit port and `/query`. Retrieval Replay uses direct HTTP, ignores proxy settings and refuses redirects.
+Keep the installation shell open. The next command requires two running test services on the specified ports with the IDs in **the two-question example**. It sends both questions to the baseline service first, then both to the new service. Each question takes one POST per service, for four requests in total. Both URLs must use literal `127.0.0.1`, an explicit port and `/query`. Retrieval Replay uses direct HTTP, ignores proxy settings and refuses redirects.
 
 ```sh
 capture=$(mktemp -d "$work/capture.XXXXXX") &&
@@ -136,7 +138,11 @@ The JSON file contains `plan`, `before` and `after`. Each side maps every questi
 
 ## Read the result
 
-`report PAIR NEW_DIRECTORY` writes self-contained HTML, JSON (`vela.report.v1`) and CSV. The coverage summary counts questions with complete ranked evidence. It shows the full number of planned answerable questions per side. If observations are missing, it also shows the observed denominator and missing count. For example, 1/1 observed with 1/2 planned means one confirmed success and one unknown. Refusal checks remain separate. A missing observation anywhere leaves the overall decision open. A held row can still be visible. Reports omit raw question text but include IDs, stage names and an evidence digest. Keep the original pair privately for replay.
+`report PAIR NEW_DIRECTORY` writes self-contained HTML, JSON (`vela.report.v1`) and CSV.
+
+The coverage summary counts questions with complete ranked evidence. It shows the full number of planned answerable questions per side. If observations are missing, it also shows the observed denominator and missing count. For example, 1/1 observed with 1/2 planned means one confirmed success and one unknown. Refusal checks remain separate. A missing observation anywhere leaves the overall decision open. A held row can still be visible.
+
+Reports omit raw question text but include IDs, stage names and an evidence digest. Keep the original pair privately for replay.
 
 `verify PAIR DIRECTORY` rebuilds all three files in memory and requires exact bytes with no extra files. Use the same Retrieval Replay version. It ignores any old embedded report and checks consistency with the supplied observations. It cannot authenticate the writer. Both report commands preserve the decision exit code on success. A changed report returns INCONCLUSIVE.
 

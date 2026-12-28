@@ -2,11 +2,13 @@
 
 [System map](map.md) · [Search and ranking](search.md) · [Measure the result](operations.md)
 
-A garage asks which vehicles using motor M are covered by a service bulletin today. A second question asks what to do before starting the repair. Treat these as different kinds of evidence. The inventory assigns vehicles. The signed bulletin gives instructions. A high text score cannot certify that the vehicle list is complete.
+The records you need depend on what the reader wants to know. To list every vehicle with motor M covered by a service bulletin today, a garage needs the inventory and the records that link vehicles to bulletins. To find out what to do before starting a repair, the mechanic needs the instructions in the signed bulletin.
+
+The SQLite exercise follows the links between records. A high text score for the bulletin alone cannot tell you whether the vehicle list is complete.
 
 ## Follow the records first
 
-**Run.** From the source root, predict whether a list of bulletin IDs alone would detect a change in coverage. Then run the [SQLite exercise](../examples/paths.py).
+Predict whether a list of bulletin IDs alone would reveal a change in coverage. Then run the [SQLite exercise](../examples/paths.py) from the source root.
 
 ```sh
 python3 -ESB examples/paths.py
@@ -18,7 +20,9 @@ python3 -ESB examples/paths.py
 | 8 | M → v1 → N and M → v2 → N | N |
 | 10 | M → v2 → N | N |
 
-The second fit starts on day 7. Its notice starts a day later. The first fit ends at the start of day 10. Join on site **and** vehicle and require both records to be in force at the requested time. A distinct list of bulletins hides both changes. West uses the same motor with a different vehicle and notice. It is a useful isolation control.
+The East garage sees bulletin N on all three days, but the vehicles it covers change twice. The second vehicle has motor M from day 7, and its notice takes effect a day later. The first vehicle’s motor assignment ends at the start of day 10.
+
+Join on site **and** vehicle and require both records to be in force at the requested time. To check that the sites stay separate, repeat the lookup for West, where the same motor has a different vehicle and notice.
 
 **Design.** The example trusts the site argument. A service must derive the permitted sites from the authenticated request, use parameterized values and restrict the database role. Verify the actual reader role against [PostgreSQL row security semantics](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) if using that engine. Retain the source revision, row keys, effective time and observation time for each hop. A late correction can change what was known at a past date.
 
@@ -31,7 +35,7 @@ For the instructions, fetch the exact permitted bulletin edition. Retrieve withi
 3. **Hybrid graph and document search.** Lexical or vector search can find a seed, traversal can recover connected facts, and a passage search can find the governing clause. Check seed accuracy, full permitted paths, correct endpoints and passage support separately. A broken seed and a missing edge need different repairs.
 4. **Corpus-wide questions.** A request for recurring themes across incident reports is different from enumerating vehicles. [Microsoft’s graph-based summarization study](https://arxiv.org/abs/2404.16130) explores community summaries for global questions. Summaries need links back to current, permitted facts and refresh on withdrawal. Use a simple grouped report when the categories already exist.
 
-**Counterexample.** Replace one signed link with a similar name in an unsigned message. Keep both paths in the gold ledger until an owner changes it. A completeness check must flag the gap even if the remaining path ends at N. Then change N to a different bulletin on the same row ID. Compare endpoint values as well as row IDs. Keep SQL if it matches the path set with less maintenance. This lab runs the join only.
+**Counterexample.** Take the two paths on day 8. Replace one signed link with a similar name in an unsigned message. Keep both paths in the reference set until its owner changes it. A completeness check must flag the gap even if the remaining path ends at N. Then change N to a different bulletin on the same row ID. Compare endpoint values as well as row IDs. Keep SQL if it matches the path set with less maintenance. This lab runs the join only.
 
 ## If one lookup cannot finish the job
 

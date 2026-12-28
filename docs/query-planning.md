@@ -2,9 +2,9 @@
 
 [System map](map.md#retrieve-and-rank) · [Search and fusion](search.md) · [Structured paths](paths.md)
 
-A garage asks which vehicles using motor M were covered by a service bulletin **on day 7**. The search service defaults to day 8. A rewrite keeps “motor M” and “service bulletin” but drops the date. Every returned bulletin looks familiar. Is the answer still safe to use?
+Start with one direct lookup. A second query makes sense when you can name the unresolved fact, the permitted source that could resolve it and the condition for stopping. Before spending another call, check that the first search asked the right question.
 
-Start with one direct lookup. Add a query only when you can name the unresolved fact, the permitted source that could resolve it and the condition for stopping.
+A garage wants to know which vehicles using motor M were covered by a service bulletin **on day 7**. The search service defaults to day 8. A rewrite keeps “motor M” and “service bulletin” but drops the date. How would you check whether the result still answers the garage’s question?
 
 ## Decision drill
 
@@ -36,7 +36,9 @@ PY
 | Day 7 | M → v1 → N | M → v1 → N and M → v2 → N | Hold. The second vehicle is premature. |
 | Day 8 | Both paths | Both paths | Control unchanged. |
 
-Vehicle v2 has the motor on day 7. Its notice starts on day 8. Both routes return the distinct bulletin set {N} on both questions. Exact path agreement is only 1/2. Across the two requests the candidate includes all three required path occurrences and one extra. Recall is 3/3, precision is 3/4. Checking only for missing sources would overlook the extra assertion.
+Vehicle v2 already has the motor on day 7, but its notice starts on day 8. Both routes return the same distinct bulletin set {N} for both questions. The paths agree on just one request out of two (1/2).
+
+Across the two requests the candidate includes all three required path occurrences and one extra. Recall is 3/3 and precision is 3/4. Checking only for missing sources would overlook the extra assertion.
 
 Reject the changed date before dispatch. Bind the original day to both parts of the join, then rerun the two requests. Setting `effective = requested` is a known-answer control for the routing error. Both differences should be empty. It does not demonstrate that a planner can infer a missing date from ambiguous prose.
 
@@ -50,7 +52,7 @@ Allow the planner to change search wording within those limits. Compare every pr
 
 ## Choose a plan for the missing fact
 
-The call counts below are design examples for one operation. One request to one retriever or store counts as one call. A single SQL statement with two joined tables counts as one. Model calls are accounted for separately below.
+The plans below differ in what prompts another lookup. For this comparison, count one call each time the application asks a retriever or store for information. A single SQL statement joining two tables counts as one call. The examples cover one operation each. The next section includes model calls in the overall budget.
 
 | Plan | What it does here | Cost and stopping rule |
 | --- | --- | --- |
@@ -61,7 +63,7 @@ The call counts below are design examples for one operation. One request to one 
 | Corrective | Check the returned evidence against the request. If the response used the wrong day, discard it and retry the authorized join once with the original date. | At most 2 lookups. Stop if the mismatch repeats or the source cannot establish validity. Prefer a pre-dispatch check when the bad argument is already visible. |
 | Bounded agentic | For an unfamiliar chain, let a planner choose among permitted lookups using an observed reference, such as a bulletin pointing to an amendment. | Limit actions across the whole operation. Stop on complete support, a repeated reference, denial or exhaustion. Keep the fixed join for known paths. |
 
-Decomposition assigns different requirements to subqueries. Multi-query search expresses the same requirement several ways. Adaptive routing chooses a path before doing optional work. Corrective retrieval reacts to inadequate evidence already observed. A planner that picks its next tool dynamically needs an independent check on every choice.
+If the same fact goes by several names, multi-query search tries different wording. If the answer needs several facts, decomposition assigns them to separate queries. The timing of the decision also matters. Adaptive routing chooses a path before doing optional work, while corrective retrieval responds to a gap in the evidence already returned. When a planner picks its next tool dynamically, check each choice independently.
 
 ## Budget the entire operation
 

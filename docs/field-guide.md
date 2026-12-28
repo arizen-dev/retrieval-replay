@@ -2,7 +2,9 @@
 
 [System map](map.md) · [First offline run](../README.md#first-offline-run) · [CLI and capture format](usage.md) · [Decision worksheet](#reuse-the-worksheet)
 
-A search update fixes one question and breaks another. The overall score stays flat. Follow one question from the source page to the message prepared for the model. The offline exercises use invented records. For your own system, supply the approved sources, permissions, expected results and saved runs.
+To review a search change, compare the two runs one question at a time. Check where each required source ranked and whether the app included it in the request it prepared for the model. A gain on one question can hide a loss on another, even when the overall score stays the same.
+
+The offline exercises use invented records. To review your own system, bring the approved sources, permissions, expected results and saved runs.
 
 | Practitioner question | First comparison |
 | --- | --- |
@@ -17,7 +19,7 @@ A search update fixes one question and breaks another. The overall score stays f
 
 [Five-page window](#protect-a-five-page-context) · [Final context](#catch-a-loss-after-ranking) · [HTML report](#find-the-missing-page) · [Replay and repair](#inspect-and-replay)
 
-**Start here** for a [worked delivery example](#same-score-different-questions). Already familiar with ranked results? [Review a new capture](#review-a-new-capture) without the answer key.
+Start with the [worked delivery example](#same-score-different-questions) if you’re new to ranked results. [Review a new capture](#review-a-new-capture) without the answer key.
 
 ## Same score, different questions
 
@@ -54,7 +56,9 @@ python3 -B -m retrieval_replay replay "$work/delivery/unknown.json"
 | Clip | All three, 3/3 | gate | HOLD (1). The captured input omits the exception despite restored ranks. Inspect assembly and replay with both passages. |
 | Unknown | All three, 3/3 | Unobserved | INCONCLUSIVE (2). Ask the capture owner to recover the final observation before diagnosing a loss. |
 
-The baseline covered **Night and Fee**. First-hit coverage actually rose from 2/3 to 3/3 on the switch because the gate remained first. Neither aggregate protects the exception. The restored, clipped and unknown cases have identical rankings. Only the Night context observation changes. An empty list would record a known empty input. An absent field leaves delivery unresolved.
+The baseline covered **Night and Fee**. After the switch, first-hit coverage rose from 2/3 to 3/3. The gate rule still ranked first, so that measure missed the loss of the exception. The overall count of questions covered in the first two positions also hid the loss.
+
+The restored, clipped and unknown cases have identical rankings. They differ only in what the app recorded for Night at the final handoff. An empty list means the app observed an empty input. If the field is absent, delivery remains unresolved.
 
 </details>
 
@@ -64,7 +68,7 @@ To test a physical limit, [inspect the packed bytes](#inspect-the-packed-bytes).
 
 **When can a school group enter the museum on Friday?** The approved visitor guide says “Doors open at 10.” Its school notice says “Friday school groups enter at 9.” Both sources are required, in the first two results and in the evidence supplied to the model. The exact hour matters.
 
-Follow the working run first. The app finds `doors` then `school`. It copies each page into a line headed by its ID. At the final handoff it records those lines and reads the IDs back from their headers. That gives you two independent questions. Did both headers survive? Does the text still say **9**?
+In the working run, the app finds `doors` followed by `school` and copies each page onto a separate line headed by its ID. At the final handoff, the app records those lines and reads the IDs back from the headers. Check the headers and the wording separately. Did both headers survive? Does the text still say **9**?
 
 | Capture | Ranked IDs | Recorded model input |
 | --- | --- | --- |
@@ -249,9 +253,9 @@ The optional plan field `context_budget_bytes` pins the declared byte limit for 
 
 ## Trace the system
 
-Choosing a design? [Compare pipeline shapes](map.md#choose-a-baseline). Investigating an incident? [Start with the symptom](map.md#diagnose-a-failure).
+[Compare pipeline shapes](map.md#choose-a-baseline) when choosing a design. [Start with the symptom](map.md#diagnose-a-failure) when investigating an incident.
 
-Start with the cheapest observation that distinguishes two possible failures. Keep a known-good query and one expected refusal beside the difficult case. Change one thing at a time.
+Choose the cheapest check that can distinguish two plausible causes. As you change one thing at a time, repeat the check with a known-good query and one that should be refused.
 
 | Boundary | What goes in and comes out | Symptom and first check | Intervention and stop |
 | --- | --- | --- | --- |

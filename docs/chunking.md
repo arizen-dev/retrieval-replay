@@ -2,9 +2,9 @@
 
 [System map](map.md) · [Search choices](search.md) · [Inspect final evidence](field-guide.md#inspect-the-packed-bytes)
 
-A pool notice says the north pool opens at six. The next line says it closes on race days. A search result containing only the first line can support a dangerously incomplete answer to “When does the north pool open?”
+When you split a document into passages for search, the best match can leave out a condition the reader needs. The **retrieval unit** is what the index can find. The **evidence unit** is what the reader needs to interpret it. A short clause may work well for search even when the answer needs the whole section.
 
-Choose **two units** deliberately. The retrieval unit is what the index can find. The evidence unit is what the reader needs to interpret it. A short clause can be a good search target while its section supplies the conditions needed for an answer.
+Consider a pool notice. The first line about the north pool says it opens at six. The next says it closes on race days. To answer “When does the north pool open?” you need to know whether search found both lines and whether both fit in the request.
 
 ## Locate the loss before changing the split
 
@@ -29,11 +29,11 @@ python3 -ESB examples/chunks.py --bytes 23
 | Section | 44 or 24 | 1, 2 | 1 | Abstain. Selection succeeded and assembly lost the exception. |
 | Section | 23 | 1, 2 | Empty | Abstain. Even the opening line cannot fit. |
 
-The two required lines occupy 24 + 1 + 20 = 45 UTF-8 bytes. At 44, the section still wins. Rebuilding the index would leave the byte shortage intact. At 45, increasing the budget further cannot add line 2 to the fixed winner. Try the section boundary or retrieve a neighboring span with verified scope.
+The two required lines take 45 UTF-8 bytes, including the line break (24 + 1 + 20). At 44 bytes the section still wins, but the request has no room for the second line. Rebuilding the index would leave that shortage intact. With fixed pairs, even a larger budget cannot help because the selected pair ends at line 1. Try the section boundary or retrieve a neighboring span with verified scope.
 
 </details>
 
-This is one synthetic notice. Its section groups and requirements were supplied by hand. The example tests the consequences of those boundaries. It does not discover sections, parse a PDF, run a language model or estimate an optimal chunk size.
+The example uses one synthetic notice with hand-marked sections and requirements. It shows what follows from those choices. It does not discover sections, parse a PDF, run a language model or estimate an optimal chunk size.
 
 ## Preserve meaning through extraction
 
@@ -88,7 +88,7 @@ Keep one hit and 45 bytes. Start with two lines per window and zero overlap. Use
 | 3 / 0 | `[[0,1,2],[3]]` | 0, 1, 2 | 0, 1 |
 | 2 / 1 | `[[0,1],[1,2],[2,3]]` | 0, 1 | 0, 1 |
 
-Three lines retrieve the exception, but the heading consumes space. One line of overlap creates the right pair. It ties the first pair on three query words and the scorer keeps the first. Use the section here. It delivers both lines without duplicating text.
+A three-line window retrieves the exception, but the heading takes up space the exception needs in the request. Overlapping the two-line windows creates the right pair. It ties the first pair on three query words, so the scorer keeps the first. For this notice the section works best because it delivers both lines without duplicating text.
 
 For longer prose, try 256 tokens with no overlap, then 128 and 512 if the encoder can fit them with any added text. Use its tokenizer. Compare complete delivered evidence on development questions. At the best size, try 10% overlap only if a split still separates required spans. Count new losses, duplicate bytes and index growth. Keep zero overlap on a tie. Confirm the choice once on untouched questions. These starting values still need validation on your corpus.
 

@@ -58,7 +58,7 @@ PY
 "$work/env/bin/retrieval-replay" pair "$work/plan.json" "$work/before.json" "$work/after.json" --export "$work/recorded.json"
 ```
 
-Expect VALID (four possible requests, none sent) then HOLD (the permit left the window). `pair` accepts opaque results or observed stages. Rank order and scores come from your capture. The stage names are labels, with no guaranteed execution order. Retrieval Replay never invents missed telemetry.
+Use a fresh work directory. Stop if export fails or the new file is missing, even if an older capture exists elsewhere. Expect VALID (four possible requests, none sent) then HOLD (the permit left the window). `pair` accepts opaque results or observed stages. Rank order and scores come from your capture. The stage names are labels, with no guaranteed execution order. Retrieval Replay never invents missed telemetry.
 
 ## Haystack example
 

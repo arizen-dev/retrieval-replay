@@ -1,5 +1,7 @@
 # Should this retrieval change ship?
 
+[System map](map.md) · [First offline run](../README.md#first-offline-run) · [CLI and capture format](usage.md) · [Decision worksheet](#reuse-the-worksheet)
+
 Start with the decision you need to make. Each exercise runs offline on invented records. You supply the approved sources, permissions, judgments and captures for your own system.
 
 | Practitioner question | First comparison |
@@ -10,6 +12,10 @@ Start with the decision you need to make. Each exercise runs offline on invented
 | Is the second passage still in the request? | [Inspect the packed bytes](#inspect-the-packed-bytes) |
 | Do I need a graph? | [Start with an authorized join](#when-a-single-page-cannot-answer) and [capture both routes](#connect-your-retriever) |
 | What would reverse a release decision? | [Compare losses and costs](#evaluate-a-release), then [record the decision](#reuse-the-worksheet) |
+
+**Lab setup.** Run commands separately from the source root on Linux with CPython 3.12. A deliberate HOLD exits 1. Use a shell without automatic exit on errors. The local examples need no model. The optional Haystack and HTTP routes require your own environment.
+
+[Five-page window](#protect-a-five-page-context) · [Final context](#catch-a-loss-after-ranking) · [HTML report](#find-the-missing-page) · [Replay and repair](#inspect-and-replay)
 
 ## Same score, different questions
 
@@ -102,6 +108,8 @@ The café notice takes 82 bytes, the separator 2 and the fee 31. Together they o
 
 ## Verify the repair
 
+Use the same shell as the [boat hire exercise](#try-the-case). Generate `$work/base` in its first block and `$work/b115` inside the reveal before testing the budget declaration.
+
 The example rolls back the reranker and packs the original fusion order under the original limit. Keep the candidate pool, questions, baseline, requirements and budget fixed. Run the controls separately.
 
 ```sh
@@ -128,6 +136,8 @@ The optional plan field `context_budget_bytes` pins the declared byte limit for 
 
 ## Trace the system
 
+Choosing a design? [Compare pipeline shapes](map.md#choose-a-baseline). Investigating an incident? [Start with the symptom](map.md#diagnose-a-failure).
+
 Start with the cheapest observation that distinguishes two possible failures. Keep a known-good query and one expected refusal beside the difficult case. Change one thing at a time.
 
 | Boundary | What goes in and comes out | Symptom and first check | Intervention and stop |
@@ -143,7 +153,7 @@ Start with the cheapest observation that distinguishes two possible failures. Ke
 
 **Choose a retrieval route.** For product codes and named clauses, start with a sparse lexical baseline such as BM25. For paraphrases, compare a dense embedding index on the same permitted snapshot. Check that the query and document encoders are compatible. If the two lists rescue different misses, try hybrid fusion. If they miss the same documents, investigate preparation or query scope first. Log a query rewrite separately and keep the original as a control so a dropped negation or identifier is visible.
 
-In this example each list contributes `1 / (60 + rank)` using one-based ranks. Add contributions by ID, then break ties by ID. For boat hire, dock scores `2/61`. Permit and weather each score `1/62 + 1/63`, so permit wins the tie. The other stage scores are simulated order indicators. A real cross-encoder would score each question and candidate together. It adds work per candidate and cannot rescue a missing candidate. Compare it with fusion on exactly the same pool.
+In the [boat hire example](#try-the-case) each list contributes `1 / (60 + rank)` using one-based ranks. Add contributions by ID, then break ties by ID. For boat hire, dock scores `2/61`. Permit and weather each score `1/62 + 1/63`, so permit wins the tie. The other stage scores are simulated order indicators. A real cross-encoder would score each question and candidate together. It adds work per candidate and cannot rescue a missing candidate. Compare it with fusion on exactly the same pool.
 
 ### When a single page cannot answer
 
@@ -184,12 +194,14 @@ These files show the evidence block only. The CLI trusts the recorded IDs. It ca
 
 1. Freeze one reader and two snapshots. Write a [plan](usage.md#prepare-the-plan) before inspecting candidate results. Use `match: all` for complementary sources, `any` for interchangeable editions and empty valid lists on both sides for an expected refusal. Use `k` for capture depth and `protect_k` for the protected prefix. Set `require_context` when you can observe the assembled input.
 2. Export two maps keyed by question ID. Each row has ordered `hits`, optional named `stages` of ID and score pairs, and `context_ids` when requested. Preserve list order and scope IDs to the correct question and edition. Check per-question membership before export because the plan allowlist spans a whole side. Keep private captures local.
-3. Follow [Start without HTTP](usage.md#start-without-http) for runnable sample maps. With your own files in the source root, run the following in the same shell.
+3. Follow [Start without HTTP](usage.md#start-without-http) for runnable sample maps. With your own files in the source root, run one line at a time in the same shell. Stop if the plan is invalid, the export fails or no new file appears. A recorded HOLD can be inspected. Never substitute a file from an earlier run.
 
 ```sh
+export PYTHONPATH=src
+work=$(mktemp -d)
 python3 -B -m retrieval_replay plan plan.json
 python3 -B -m retrieval_replay pair plan.json before.json after.json --export "$work/recorded.json"
-python3 -B -m retrieval_replay diagnose "$work/recorded.json"
+test -s "$work/recorded.json" && python3 -B -m retrieval_replay diagnose "$work/recorded.json"
 ```
 
 A pair can PASS with unchanged IDs even when the clause changed. [Check the actual wording](#check-the-actual-wording). If the clause must match byte for byte, run `cmp -s approved.txt captured.txt` on your local copies. Exit 0 means equal bytes. Exit 1 means different bytes, so hold the change. Missing or unreadable input is inconclusive (exit 2).
@@ -198,7 +210,7 @@ If you need live capture, [connect two trusted local test endpoints](usage.md#ca
 
 ## Evaluate a release
 
-Use one row per question. For the 112-byte comparison, the required sets have sizes 2, 1 and 1. The top two contain 2, 1 and 1 required IDs before, then 1, 1 and 1 after. Count each question equally.
+Use one row per question. For the [boat hire and locker comparison](#try-the-case) at 112 bytes, the required sets have sizes 2, 1 and 1. The top two contain 2, 1 and 1 required IDs before, then 1, 1 and 1 after. Count each question equally.
 
 | Measure | Hybrid | Reranked |
 | --- | --- | --- |
@@ -251,6 +263,61 @@ PYTHONPATH=src python3 -B examples/edition.py
 ```
 
 For each of two orders the ID comparison passes. Replacing **30 days** with **90 days** in the captured clause leaves that verdict unchanged. The separate wording check holds the change. Missing text yields UNKNOWN and restoring the approved clause passes. This exact comparison works for a fixed required clause. It cannot judge paraphrases. Have the policy owner supply the approved revision independently. Use a new source ID for an authorized revision.
+
+## Protect a five-page context
+
+The first hit can stay the same while an answer loses its source. In [this synthetic export](../examples/window.json), the application reads five pages. Page `d` falls from fourth to sixth.
+
+```sh
+PYTHONPATH=src python3 -B -m retrieval_replay replay examples/window.json
+PYTHONPATH=src python3 -B -m retrieval_replay replay examples/window.json --plain
+```
+
+Both commands return `HOLD` (exit 1). The detailed report shows `rank 4 -> 6`. Use `k` for the number of results to capture and `protect_k` for the length of the ranked prefix to protect. Without `protect_k`, only first place and refusal behavior are protected. Adding a window keeps those checks in force.
+
+## Catch a loss after ranking
+
+A returns rule and its exception still rank first and second. A smaller prompt drops the exception. Compare the [recorded inputs](../examples/context.json) with both checks.
+
+```sh
+PYTHONPATH=src python3 -B -m retrieval_replay diagnose examples/context.json
+PYTHONPATH=src python3 -B -m retrieval_replay replay examples/context.json --plain
+```
+
+Both return HOLD (1). Ranked coverage stays 1/1. The recorded context lacks `exception`. Set `require_context` to true per question and record `context_ids` after assembling the final request. Missing observations return INCONCLUSIVE (2). [Reproduce the loss and repair with Haystack](usage.md#verify-the-assembled-context).
+
+## Find the missing page
+
+The [handover example](../examples/handover.json) needs **both** a handbook and a permit. The handbook stays first. The permit appears among candidates but disappears from the two pages given to the application. The share of questions with a valid first hit rises from 1/2 to 2/2 while complete two-page coverage falls from 2/2 to 1/2. Check the filter or reranker before changing the index. Stage names carry no ordering information. A trace alone cannot identify the cause.
+
+```sh
+review=$(mktemp -d)
+PYTHONPATH=src python3 -B -m retrieval_replay report examples/handover.json "$review/evidence"
+PYTHONPATH=src python3 -B -m retrieval_replay verify examples/handover.json "$review/evidence"
+```
+
+Open `index.html` inside the new evidence directory. Compare it with `cases.csv` and `report.json`. Both commands exit **1** because the evidence still shows a loss. `VERIFIED | HOLD` means the report reproduced exactly and the change remains blocked. Only run these commands against trusted synthetic inputs.
+
+## Inspect and replay
+
+Run the lines separately in the same shell. The export creates a new file under a temporary directory. Discard that directory to undo it.
+
+```sh
+out=$(mktemp -d)
+PYTHONPATH=src python3 -B -m retrieval_replay demo --export "$out/change.json"
+PYTHONPATH=src python3 -B -m retrieval_replay inspect "$out/change.json"
+PYTHONPATH=src python3 -B -m retrieval_replay replay "$out/change.json" --plain
+PYTHONPATH=src python3 -B -m retrieval_replay demo missing
+PYTHONPATH=src python3 -B -m retrieval_replay replay "$out/change.json"
+PYTHONPATH=src python3 -B -m retrieval_replay demo repaired --export "$out/fixed.json"
+PYTHONPATH=src python3 -B -m retrieval_replay repair "$out/change.json" "$out/fixed.json"
+```
+
+The first three checks each exit 1. Inspection shows `badge-v2` first among candidates and second in the final hits. The [plain checklist](../src/retrieval_replay/plain.py) flags the same loss. Both checkers use the same validated data. Retrieval Replay adds before and after IDs, ranks, gains and remaining misses. No speed or accuracy advantage has been established.
+
+A missing ranking leaves the decision open and exits 2. Replaying the complete export restores the evidence and the original HOLD (1). The repaired example passes with 2/2 (0). For a verified repair, require both exit 0 and a first line starting with `REPAIR VERIFIED`. This checks the same plan, identical baseline and removal of the loss. The original capture stays untouched. In automation, check the verdict and exit together. A failed import can also exit 1.
+
+A `REVIEW` note means a reported stage had more candidates than the output returned within the requested limit. Check filtering and truncation. An intentional filter can produce the same pattern. Missing stage data leaves the cause unknown.
 
 ## Further reading
 

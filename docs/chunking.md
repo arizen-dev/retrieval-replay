@@ -1,0 +1,73 @@
+# What should one search result contain?
+
+[System map](map.md) · [Search choices](search.md) · [Inspect final evidence](field-guide.md#inspect-the-packed-bytes)
+
+A pool notice says the north pool opens at six. The next line says it closes on race days. A search result containing only the first line can support a dangerously incomplete answer to “When does the north pool open?”
+
+Choose **two units** deliberately. The retrieval unit is what the index can find. The evidence unit is what the reader needs to interpret it. A short clause can be a good search target while its section supplies the conditions needed for an answer.
+
+## Locate the loss before changing the split
+
+The [offline example](../examples/chunks.py) numbers four lines from zero. Line 0 is a heading, 1 gives the north opening time, 2 the race-day closure and 3 the south opening time. The exercise requires lines 1 and 2. A simple scorer counts distinct query words shared with each group and selects one group. The packer then adds whole lines in order with a single LF between them.
+
+**Predict first.** If the exception disappears, which trace would justify expanding the retrieval unit? Which trace would justify changing the request budget? Run from the source root with Python 3.12.
+
+```sh
+python3 -ESB examples/chunks.py --bytes 45
+python3 -ESB examples/chunks.py --bytes 44
+python3 -ESB examples/chunks.py --bytes 24
+python3 -ESB examples/chunks.py --bytes 23
+```
+
+<details>
+<summary>Check the boundary and choose an intervention</summary>
+
+| Grouping | Bytes allowed | Retrieved | Packed | Decision |
+| --- | ---: | --- | --- | --- |
+| Fixed pairs | 45 or 44 | 0, 1 | 0, 1 | Abstain. The exception never entered the winner. |
+| Section | 45 | 1, 2 | 1, 2 | Complete. |
+| Section | 44 or 24 | 1, 2 | 1 | Abstain. Selection succeeded and assembly lost the exception. |
+| Section | 23 | 1, 2 | Empty | Abstain. Even the opening line cannot fit. |
+
+The two required lines occupy 24 + 1 + 20 = 45 UTF-8 bytes. At 44, the section still wins. Rebuilding the index would leave the byte shortage intact. At 45, increasing the budget further cannot add line 2 to the fixed winner. Try the section boundary or retrieve a neighboring span with verified scope.
+
+</details>
+
+This is one synthetic notice. Its section groups and requirements were supplied by hand. The example tests the consequences of those boundaries. It does not discover sections, parse a PDF, run a language model or estimate an optimal chunk size.
+
+## Preserve meaning through extraction
+
+Start with a human-readable source revision and work forward. For a table, trace a number back to the row label, column header, unit and page that make it true.
+
+| Source | Smallest useful check | Stop or repair |
+| --- | --- | --- |
+| Handbook | Compare the section path, negation, exception and dates against the rendered page. | Restore lost headings or reading order before indexing. |
+| Repeated table | Change only the second page from USD per order to USD per item. Keep code and amount fixed. | Resolve the page-local header. Inherit only on an explicit continuation with an unambiguous predecessor. Otherwise return unknown. |
+| Scan or diagram | Check a reference region against extracted text, including arrows, decimal signs and footnotes. | Keep the image region available for review. Try OCR or layout-aware extraction only where text extraction fails. |
+
+For a reproducible extraction, retain the source ID and revision, a digest of the original file, parser version and options, page or section, and offsets into a named representation. A character offset into normalized text cannot locate a byte range in the original PDF. Keep a mapping when joining wrapped lines or normalizing whitespace. Distinguish extraction failure from an intentionally blank page.
+
+Give a new passage a distinct identity when its revision or boundaries change. Keep the parent and source span so evaluation can follow the same fact across re-chunking. Reconcile expected pages and spans against indexed records, including deletions. A file digest alone cannot detect two parsers producing different text from identical input.
+
+## Choose a boundary and a fallback
+
+| Starting method | When it works | What to measure before keeping it |
+| --- | --- | --- |
+| Fixed windows | Uniform prose without dependable headings | Count splits through conditions. Try modest overlap and measure repeated input bytes and duplicate hits. |
+| Structural sections | Manuals, contracts, headings with scoped exceptions | Check that headings attach to the correct body. Split oversized sections at subheadings, retaining the scope. |
+| Parent and child | A short phrase retrieves well but needs nearby context | Compare direct section retrieval with child retrieval followed by expansion. Measure complete evidence after packing and extra reads. |
+| Table rows with inherited headers | Each row has a stable key and clear units | Verify exact cell, currency, unit and effective date. Prefer a keyed lookup for authoritative structured values. |
+
+For **parent expansion**, search permitted children, resolve each hit to the same parent revision, then authorize the additional span before reading it. Merge overlapping spans by source and position. Keep the hit location for citation. If a parent crosses a permission boundary, restrict expansion to permitted material and abstain if a necessary qualification is unavailable. Test a revoked parent and an amended parent against an already indexed child.
+
+## Compare two designs fairly
+
+Freeze a set of answer claims with source spans independent of chunk IDs. Include a short fact, a cross-boundary exception and a similar heading in another section. Build two indexes from the same authorized snapshot. Keep the query, retrieval depth, encoder and final input budget fixed. Record both retrieved and packed support. Larger passages can buy more source coverage per hit, so report retrieved bytes as well as hit counts.
+
+- Count questions with every required span retrieved, then with every span delivered, over the same answerable questions. Record missing observations separately.
+- Measure index count and bytes, duplicated source coverage, expansion reads and end-to-end delay. Use source offsets to distinguish overlap from legitimate repeated wording.
+- Inspect the embedding tokenizer’s input limit separately from the reader’s request limit. Count headings and special tokens. A stored passage may keep an ending the embedding never represented.
+
+Keep the simpler split if the alternative adds duplicates without rescuing required spans. If both retrieve the exception but only one delivers it, inspect [whole-passage packing](field-guide.md#inspect-the-packed-bytes) before changing encoders.
+
+For implementation options, see [Azure AI Search, Chunk documents for vector search](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents). Treat sizing suggestions as starting points to measure on your own sources.

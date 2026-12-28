@@ -68,7 +68,11 @@ To test a physical limit, [inspect the packed bytes](#inspect-the-packed-bytes).
 
 **When can a school group enter the museum on Friday?** The approved visitor guide says “Doors open at 10.” Its school notice says “Friday school groups enter at 9.” Both sources are required, in the first two results and in the evidence supplied to the model. The exact hour matters.
 
-In the working run, the app finds `doors` followed by `school` and copies each page onto a separate line headed by its ID. At the final handoff, the app records those lines and reads the IDs back from the headers. Check the headers and the wording separately. Did both headers survive? Does the text still say **9**?
+The working run ranks `doors` first and `school` second. The app copies both approved lines into the model input and reads each ID from its bracketed header. Use that run as the baseline for A through D.
+
+**What Replay sees.** The plan requires both IDs in the top two and in the recorded input. Replay gets the plan, the ranked IDs and, when there is a recording, the IDs read from its headers. If the recording is missing, the app omits the input list. An observed empty input gives an empty list.
+
+**What you can check.** You also have the approved wording and the recorded lines below, when available. Replay never receives the passage text in this exercise. Check which headers survived and which hour the school line gives.
 
 | Capture | Ranked IDs | Recorded model input |
 | --- | --- | --- |

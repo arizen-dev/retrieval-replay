@@ -192,6 +192,8 @@ python3 -B -m retrieval_replay pair plan.json before.json after.json --export "$
 python3 -B -m retrieval_replay diagnose "$work/recorded.json"
 ```
 
+A pair can PASS with unchanged IDs even when the clause changed. [Check the actual wording](#check-the-actual-wording). If the clause must match byte for byte, run `cmp -s approved.txt captured.txt` on your local copies. Exit 0 means equal bytes. Exit 1 means different bytes, so hold the change. Missing or unreadable input is inconclusive (exit 2).
+
 If you need live capture, [connect two trusted local test endpoints](usage.md#capture-and-review). A service can log or forward requests. Enforce permissions there. Replay can flag a returned forbidden ID only after exposure. For a real local BM25 index, the optional [Haystack example](usage.md#haystack-example) removes a page and restores it. Its [context variant](usage.md#verify-the-assembled-context) keeps ranks fixed and changes a character budget.
 
 ## Evaluate a release

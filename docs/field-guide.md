@@ -1,14 +1,60 @@
 # Should this retrieval change ship?
 
-A team wants to rerank search results before sending passages to an answer generator. The fraction of questions with a useful first result stays flat. Would you keep the reranker?
+Start with the decision you need to make. Each exercise runs offline on invented records. You supply the approved sources, permissions, judgments and captures for your own system.
 
-[Try the case](#try-the-case) · [Trace the system](#trace-the-system) · [Connect your retriever](#connect-your-retriever) · [Evaluate a release](#evaluate-a-release) · [Reuse the worksheet](#reuse-the-worksheet)
+| Practitioner question | First comparison |
+| --- | --- |
+| Did the same score hide a new failure? | [Compare question IDs and final inputs](#same-score-different-questions) |
+| The page exists. Can this reader find it? | [Trace the source, index and permissions](#trace-the-system) |
+| Does reranking help on the same candidates? | [Hold the pool and byte limit fixed](#try-the-case) |
+| Is the second passage still in the request? | [Inspect the packed bytes](#inspect-the-packed-bytes) |
+| Do I need a graph? | [Start with an authorized join](#when-a-single-page-cannot-answer) and [capture both routes](#connect-your-retriever) |
+| What would reverse a release decision? | [Compare losses and costs](#evaluate-a-release), then [record the decision](#reuse-the-worksheet) |
 
-**Runs here.** A synthetic example computes reciprocal rank fusion and packs whole pages. It simulates lexical, dense and reranker orders. Retrieval Replay compares captured IDs and checks a repair. No model, index service or network is needed.
+## Same score, different questions
 
-**You supply** the source of truth, permission checks, expected evidence and trustworthy captures for your own system. The architecture and rollout sections describe design choices for that system.
+A night delivery needs a gate rule and its exception. Returns needs the desk location. Fee needs the rate. Both runs cover two of three questions in the first two positions. A colleague says the exception is back at rank two in a proposed repair. What would you need to see before accepting it?
+
+From the source root on Linux with Python 3.12, run these lines in one shell. The [example](../examples/swap.py) writes four synthetic observations with a common plan and baseline. It simulates the final inputs. No search engine or generator runs.
+
+```sh
+export PYTHONPATH=src
+work=$(mktemp -d)
+python3 -ESB examples/swap.py "$work/delivery"
+python3 -m json.tool "$work/delivery/switch.json"
+```
+
+**Make the call first.** List the questions covered on each side. Count a question only when all required IDs occur in the first two hits. Separately check all required IDs against the recorded final context. Inspect the Night row in the other three files. For each, write **accept, hold or seek evidence**, the next observation that could change your decision and who can supply it. Leave an unobserved input unknown.
+
+<details>
+<summary>Run the checks and compare decisions</summary>
+
+Run each line separately. Expected holds and missing observations have nonzero exits.
+
+```sh
+python3 -B -m retrieval_replay replay "$work/delivery/switch.json" --plain
+python3 -B -m retrieval_replay diagnose "$work/delivery/switch.json"
+python3 -B -m retrieval_replay repair "$work/delivery/switch.json" "$work/delivery/restore.json"
+python3 -B -m retrieval_replay diagnose "$work/delivery/clip.json"
+python3 -B -m retrieval_replay replay "$work/delivery/unknown.json"
+```
+
+| After capture | Complete in top two | Night IDs in context | Decision and next check |
+| --- | --- | --- | --- |
+| Switch | Returns and Fee, 2/3 | gate | HOLD (1). The desk moves from third to first. The exception falls from second to third. Restore Night while keeping the Returns gain. |
+| Restore | All three, 3/3 | gate and exception | REPAIR VERIFIED and PASS (0). The same baseline and plan now pass. Check the actual wording and cited claims separately. |
+| Clip | All three, 3/3 | gate | HOLD (1). The captured input omits the exception despite restored ranks. Inspect assembly and replay with both passages. |
+| Unknown | All three, 3/3 | Unobserved | INCONCLUSIVE (2). Ask the capture owner to recover the final observation before diagnosing a loss. |
+
+The baseline covered **Night and Fee**. First-hit coverage actually rose from 2/3 to 3/3 on the switch because the gate remained first. Neither aggregate protects the exception. The restored, clipped and unknown cases have identical rankings. Only the Night context observation changes. An empty list would record a known empty input. An absent field leaves delivery unresolved.
+
+</details>
+
+To test a physical limit, [inspect the packed bytes](#inspect-the-packed-bytes). To check whether a retained ID hides an edited clause, [compare the wording](#check-the-actual-wording).
 
 ## Try the case
+
+Would you keep a new reranker? This example computes reciprocal rank fusion and packs whole pages. It simulates the lexical, dense and reranked orders.
 
 From the source root on Linux with Python 3.12, run each line in the same shell. The generator requires a new directory. Some checks deliberately exit nonzero, so use an interactive shell without `set -e`.
 
@@ -99,11 +145,15 @@ Start with the cheapest observation that distinguishes two possible failures. Ke
 
 In this example each list contributes `1 / (60 + rank)` using one-based ranks. Add contributions by ID, then break ties by ID. For boat hire, dock scores `2/61`. Permit and weather each score `1/62 + 1/63`, so permit wins the tie. The other stage scores are simulated order indicators. A real cross-encoder would score each question and candidate together. It adds work per candidate and cannot rescue a missing candidate. Compare it with fusion on exactly the same pool.
 
-**When a single page cannot answer.** For an order and its amendment, try an authorized join on order ID and applicable version first. For variable dependencies, follow a bounded second hop from an observed reference, checking scope again. Record each supporting edge. Verify that every required branch fits, even if one route already reaches the right destination. Avoid expansion when a direct lookup supplies all evidence or the links are unreliable.
+### When a single page cannot answer
+
+For an order and its amendment, try an authorized join on order ID and applicable version first. For variable dependencies, follow a bounded second hop from an observed reference, checking scope again. Record each supporting edge. Verify that every required branch fits, even if one route already reaches the right destination. Avoid expansion when a direct lookup supplies all evidence or the links are unreliable.
 
 **Choose a packing policy.** Prefix packing preserves order. Skipping a large page may fit more later pages but can discard the governing rule. Compare both on complete evidence per question at the same limit. For a token budget, encode the assembled request with the target tokenizer and actual template, including the question and special tokens. Byte counts cannot predict that limit. Capture only complete passage IDs after the final transformation.
 
-### Does fitting more passages restore the answer’s support?
+### Inspect the packed bytes
+
+Does fitting more passages restore the answer’s support?
 
 Try [the packing exercise](../examples/packing.py). Each question has the same ranked passages under both policies. The 112-byte limit covers the evidence block, including each bracketed ID and one newline between passages. Inspect the exact bytes that would go into the request. Predict which questions retain **all** required passages before running the checks.
 
@@ -124,7 +174,7 @@ Run each check separately. All three deliberately return HOLD (1).
 
 The rankings cover all three questions. Stopping at the first overflow leaves only the parcel question complete. Skipping adds the engraved-item exception and keeps the parcel answer intact. Coverage rises from 1/3 to 2/3.
 
-The gift question still fails. Its 100-byte block contains opening hours and “Gifts are exempt.” What are gifts exempt from? The rule and exception together would fit in 101 bytes. Both policies spent 75 bytes on the hours first. Inspect the order before increasing the limit. Skipping retained every passage in the prefix here. It never recovered the refund rule.
+The gift question still fails. Its 100-byte block contains opening hours and “Gifts are exempt.” What are gifts exempt from? The rule and exception together would fit in 101 bytes. Putting them first tests whether the budget is sufficient when the required passages are already known. It does not show how to discover that order. Both policies spent 75 bytes on the hours first. Inspect the order before increasing the limit. Skipping retained every passage in the prefix here. It never recovered the refund rule.
 
 These files show the evidence block only. The CLI trusts the recorded IDs. It cannot verify later edits or how a model would answer.
 
@@ -178,13 +228,13 @@ Check the approved edition against the indexed span, then the actual delivered s
 Copy this record for the next change.
 
 ```text
-Decision, owner and reversal trigger
+Decision, owner and observation that would reverse the call
 Reader, tenant, source revisions, deletion watermark
 Query slice, held-out split and independent requirements
 Baseline and candidate, one changed variable
 Capture k, protected prefix, packing rule, unit and budget
 Required IDs, ranked positions, final context, missing observations
-Per-query gains and losses, refusal and citation checks
+Questions gained, lost and unchanged, refusal and citation checks
 Latency, attempts, spend and denominators
 Smallest discriminating check and observed result
 Rollback target, same-plan repair evidence, remaining uncertainty

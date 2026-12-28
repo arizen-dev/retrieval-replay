@@ -6,6 +6,7 @@
 
 | What you see | First check | What can wait |
 | --- | --- | --- |
+| The score stayed flat | [Check which questions changed](docs/field-guide.md#same-score-different-questions) | Compare the lost and gained sources before averaging. |
 | A source never appears | [Check its edition, access and candidate lists](docs/field-guide.md#trace-the-system) | A reranker cannot recover an absent candidate. |
 | A candidate drops below the cutoff | [Compare hybrid fusion with reranking](docs/field-guide.md#try-the-case) | Keep the corpus and context budget fixed before changing models. |
 | Ranking looks right but the prompt is incomplete | [Inspect final context IDs](#catch-a-loss-after-ranking) | Check packing before rebuilding the index. |

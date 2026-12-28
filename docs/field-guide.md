@@ -103,6 +103,33 @@ In this example each list contributes `1 / (60 + rank)` using one-based ranks. A
 
 **Choose a packing policy.** Prefix packing preserves order. Skipping a large page may fit more later pages but can discard the governing rule. Compare both on complete evidence per question at the same limit. For a token budget, encode the assembled request with the target tokenizer and actual template, including the question and special tokens. Byte counts cannot predict that limit. Capture only complete passage IDs after the final transformation.
 
+### Does fitting more passages restore the answer’s support?
+
+Try [the packing exercise](../examples/packing.py). Each question has the same ranked passages under both policies. The 112-byte limit covers the evidence block, including each bracketed ID and one newline between passages. Inspect the exact bytes that would go into the request. Predict which questions retain **all** required passages before running the checks.
+
+```sh
+export PYTHONPATH=src
+work=$(mktemp -d)
+python3 -ESB examples/packing.py "$work/pairs"
+cat "$work/pairs/skip-gifts.txt"
+python3 -B -m retrieval_replay replay "$work/pairs/prefix.json" --plain
+python3 -B -m retrieval_replay replay "$work/pairs/skip.json" --plain
+python3 -B -m retrieval_replay diagnose "$work/pairs/skip.json"
+```
+
+Run each check separately. All three deliberately return HOLD (1).
+
+<details>
+<summary>Compare the text with the required sources</summary>
+
+The rankings cover all three questions. Stopping at the first overflow leaves only the parcel question complete. Skipping adds the engraved-item exception and keeps the parcel answer intact. Coverage rises from 1/3 to 2/3.
+
+The gift question still fails. Its 100-byte block contains opening hours and “Gifts are exempt.” What are gifts exempt from? The rule and exception together would fit in 101 bytes. Both policies spent 75 bytes on the hours first. Inspect the order before increasing the limit. Skipping retained every passage in the prefix here. It never recovered the refund rule.
+
+These files show the evidence block only. The CLI trusts the recorded IDs. It cannot verify later edits or how a model would answer.
+
+</details>
+
 ## Connect your retriever
 
 1. Freeze one reader and two snapshots. Write a [plan](usage.md#prepare-the-plan) before inspecting candidate results. Use `match: all` for complementary sources, `any` for interchangeable editions and empty valid lists on both sides for an expected refusal. Use `k` for capture depth and `protect_k` for the protected prefix. Set `require_context` when you can observe the assembled input.

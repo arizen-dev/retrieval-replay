@@ -72,10 +72,10 @@ In the working run, the app finds `doors` followed by `school` and copies each p
 
 | Capture | Ranked IDs | Recorded model input |
 | --- | --- | --- |
-| A | doors, school | Doors at 10. Friday school groups at 8. |
-| B | doors, school | No recording available |
-| C | doors, school | Doors at 10 only |
-| D | doors, school | Doors at 10. Friday school groups at 9. |
+| A | doors, school | `[doors] Doors open at 10.`<br>`[school] Friday school groups enter at 8.` |
+| B | doors, school | Unobserved (no recording available) |
+| C | doors, school | `[doors] Doors open at 10.` |
+| D | doors, school | `[doors] Doors open at 10.`<br>`[school] Friday school groups enter at 9.` |
 
 **Predict before checking.** A teammate would approve every run whose top two IDs match the working run. For each letter, write their decision, Replay’s likely verdict and your own release decision. Mark the first observable difference and the smallest change or additional observation you need. Can D verify a fix for both A and C? Use the [worksheet](#reuse-the-worksheet).
 

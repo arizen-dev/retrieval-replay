@@ -1,8 +1,32 @@
 # Retrieval Replay
 
-See which questions lost a required source after a search change. Compare two saved runs or two local endpoints, inspect recorded rankings and context, then verify the repair against the original baseline.
+**Which questions lost a required source when you changed search?** Compare saved runs or two local endpoints, inspect recorded rankings and context, then verify the repair against the same baseline. Search engineers supply expected sources. The Python CLI returns a release decision and can export HTML, JSON and CSV.
 
-**Try it in a minute** · Linux · Python 3.12 · No install, API key, model or network for the demo.
+## Choose a starting point
+
+| What you see | First check | What can wait |
+| --- | --- | --- |
+| A source never appears | [Check its edition, access and candidate lists](docs/field-guide.md#trace-the-system) | A reranker cannot recover an absent candidate. |
+| A candidate drops below the cutoff | [Compare hybrid fusion with reranking](docs/field-guide.md#try-the-case) | Keep the corpus and context budget fixed before changing models. |
+| Ranking looks right but the prompt is incomplete | [Inspect final context IDs](#catch-a-loss-after-ranking) | Check packing before rebuilding the index. |
+| The prompt contains the source but the answer is wrong | [Check the cited passage and claim](docs/field-guide.md#reuse-the-worksheet) | Replay cannot grade an answer or verify text from IDs. |
+
+**First run** · From a source copy on Linux with CPython 3.12. The examples below run offline without an install, model or account. Run each line separately. A deliberate hold exits 1.
+
+```sh
+export PYTHONPATH=src
+work=$(mktemp -d)
+python3 -ESB examples/compare.py "$work/test"
+python3 -B -m retrieval_replay replay "$work/test/changed.json"
+python3 -B -m retrieval_replay replay "$work/test/changed.json" --plain
+python3 -B -m retrieval_replay repair "$work/test/changed.json" "$work/test/repaired.json"
+```
+
+Both checks hold the change. The boat permit falls from second to third, outside the protected top two. The locker fee stays second but no longer fits the 112-byte evidence budget. Reverting the reranker gives `REPAIR VERIFIED` and exit 0. First-hit coverage alone stays at 2/3 throughout.
+
+The [generator](examples/compare.py) computes reciprocal rank fusion and packs UTF-8 text. The lexical, dense and reranked orders are fictional. This demonstrates how to investigate a change. It gives no evidence that one retrieval model beats another.
+
+[Follow a RAG pipeline from ingestion to monitoring](docs/field-guide.md) · [Connect an existing retriever](docs/usage.md#start-without-http) · [Try a local Haystack index](docs/usage.md#haystack-example) · [Evaluate a release](docs/field-guide.md#evaluate-a-release) · [Contribute a regression](CONTRIBUTING.md)
 
 ## See the loss
 
@@ -92,4 +116,4 @@ A `REVIEW` note means a reported stage had more candidates than the output retur
 
 ## Project status
 
-Developer preview 0.1.0a7 · [MIT license](LICENSE). Use the CLI with trusted synthetic data. Report a problem with a small invented example in [Issues](https://github.com/arizen-dev/retrieval-replay/issues). [Report security issues privately](SECURITY.md). Support is best effort.
+Developer preview 0.1.0a8 · [MIT license](LICENSE). Use the CLI with trusted synthetic data. Report a problem with a small invented example in [Issues](https://github.com/arizen-dev/retrieval-replay/issues). [Report security issues privately](SECURITY.md). Support is best effort.

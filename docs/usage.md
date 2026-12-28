@@ -36,6 +36,7 @@ Expect `PASS` and 2/2. If the backend is missing, verify your uv version. The lo
 }
 ```
 
+- Optional `context_budget_bytes` records a positive integer limit on evidence for both sides. A repair must use the same declaration. The caller counts bytes and enforces the limit. The CLI sees IDs and cannot measure the text or configure a service. See the [worked example](../examples/compare.py).
 - `allowed` lists the sources a single test reader may see in each snapshot, including intermediate stages. Enforce access on the service before retrieval. Retrieval Replay detects a violation after it happens.
 - With the default `"match": "any"`, `valid` lists interchangeable IDs. Use a distinct ID for each edition. Reusing an ID can hide a stale version. Two empty lists mean the question should receive no results. Changing answerability requires a separate test.
 - Use `"match": "all"` on a question when every listed ID is necessary. Use the same nonempty set on both sides, small enough to fit inside `protect_k`. Losing even one previously present ID blocks the change, including a swap between two incomplete sets. For changing editions, use separate single-fact questions with side-specific alternatives.

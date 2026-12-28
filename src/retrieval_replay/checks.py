@@ -33,6 +33,10 @@ def context_label(row):
 
 def inspect(pair):
     lines = []
+    if "context_budget_bytes" in pair["plan"]:
+        lines.append(
+            f"Declared evidence budget | {pair['plan']['context_budget_bytes']} bytes"
+        )
     for q in pair["plan"]["questions"]:
         key = q["id"]
         for side in SIDES:

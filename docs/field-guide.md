@@ -1,0 +1,181 @@
+# Should this retrieval change ship?
+
+A team wants to rerank search results before sending passages to an answer generator. The fraction of questions with a useful first result stays flat. Would you keep the reranker?
+
+[Try the case](#try-the-case) · [Trace the system](#trace-the-system) · [Connect your retriever](#connect-your-retriever) · [Evaluate a release](#evaluate-a-release) · [Reuse the worksheet](#reuse-the-worksheet)
+
+**Runs here.** A synthetic example computes reciprocal rank fusion and packs whole pages. It simulates lexical, dense and reranker orders. Retrieval Replay compares captured IDs and checks a repair. No model, index service or network is needed.
+
+**You supply** the source of truth, permission checks, expected evidence and trustworthy captures for your own system. The architecture and rollout sections describe design choices for that system.
+
+## Try the case
+
+From the source root on Linux with Python 3.12, run each line in the same shell. The generator requires a new directory. Some checks deliberately exit nonzero, so use an interactive shell without `set -e`.
+
+```sh
+export PYTHONPATH=src
+work=$(mktemp -d)
+python3 -ESB examples/compare.py "$work/base" --budget 112
+python3 -m json.tool "$work/base/changed.json"
+```
+
+**Decide before running the checker.** A boat hire answer needs both the dock and permit instructions. A locker question needs the fee. The third question needs the key return location. Protect the first two positions and the final packed evidence independently. All three candidates are recorded. The packer stops at the first page that would exceed 112 UTF-8 bytes, counting two line feeds between pages.
+
+1. For each question, write down the required IDs, their positions on both sides and which ones reached context. Which change would a first-hit check miss?
+2. Predict which rows would change at 114 and 115 bytes. Would either budget alone justify accepting the reranker?
+3. Pick one reversible intervention. Name what must remain fixed to call it a repair.
+
+<details>
+<summary>Check your decision against the captures</summary>
+
+```sh
+python3 -B -m retrieval_replay diagnose "$work/base/changed.json"
+python3 -B -m retrieval_replay replay "$work/base/changed.json" --plain
+```
+
+Both return **HOLD (1)**. The detailed view shows recorded orders and context. The plain checklist checks the same validated inputs independently. Agreement cannot establish that the capture is truthful.
+
+| Question | Hybrid → reranked | What changed at 112 bytes |
+| --- | --- | --- |
+| Boat hire (`rank`) | dock, permit, weather → dock, weather, permit | Permit falls from 2 to 3. All three still fit in context. |
+| Locker fee (`pack`) | bike, fee, hours → hours, fee, bike | Fee stays second. Context changes from bike and fee to hours alone. |
+| Key return (`stable`) | keys, bus, map on both sides | All three fit. The control stays covered. |
+
+The boat row prints `rank 1 -> 1` because that field tracks the first matching ID. Read the lost-ID line for the second requirement. The locker row prints `rank 2 -> 2`. Inspect the actual blocks in [compare.py](../examples/compare.py) before changing retrieval.
+
+```sh
+python3 -ESB examples/compare.py "$work/b114" --budget 114
+python3 -ESB examples/compare.py "$work/b115" --budget 115
+python3 -B -m retrieval_replay diagnose "$work/b114/changed.json"
+python3 -B -m retrieval_replay diagnose "$work/b115/changed.json"
+```
+
+The café notice takes 82 bytes, the separator 2 and the fee 31. Together they occupy 112 characters but **115 bytes**. At 114 the fee is absent. At 115 it fits exactly. Both runs still hold because the permit remains third. Increasing the budget changes the experiment and leaves the ranking loss unresolved.
+
+</details>
+
+## Verify the repair
+
+The example rolls back the reranker and packs the original fusion order under the original limit. Keep the candidate pool, questions, baseline, requirements and budget fixed. Run the controls separately.
+
+```sh
+python3 -B -m retrieval_replay repair "$work/base/changed.json" "$work/base/repaired.json"
+python3 -B -m retrieval_replay replay "$work/base/missing.json"
+python3 -B -m retrieval_replay replay "$work/base/negative.json"
+python3 -B -m retrieval_replay repair "$work/base/changed.json" "$work/base/negative.json"
+```
+
+| Check | Expected result | Decision |
+| --- | --- | --- |
+| Same-plan rollback | REPAIR VERIFIED and PASS (0), context checked for 3/3 | Both losses cleared. The fee still ranks second. |
+| Repaired data with one after-context observation removed | INCONCLUSIVE (2) | Restore capture. An observed empty list would be evidence of absence. |
+| Negative control alone | PASS (0) | This comparison has a different baseline. |
+| Negative as a repair | INCONCLUSIVE (2), baseline changed | Reject the substitution. Keep the original capture. |
+
+To test the budget declaration, use the 115-byte export from the exercise. Expect `INCONCLUSIVE` (2) with `plan changed`.
+
+```sh
+python3 -B -m retrieval_replay repair "$work/base/changed.json" "$work/b115/repaired.json"
+```
+
+The optional plan field `context_budget_bytes` pins the declared byte limit for [repair](../src/retrieval_replay/cli.py). A repaired export declaring 115 cannot verify a held comparison declaring 112. The CLI compares declarations and ID lists. It cannot measure the payload, detect a false declaration or prove that a reader received those bytes. Without this field, retain and check budget settings separately.
+
+## Trace the system
+
+Start with the cheapest observation that distinguishes two possible failures. Keep a known-good query and one expected refusal beside the difficult case. Change one thing at a time.
+
+| Boundary | What goes in and comes out | Symptom and first check | Intervention and stop |
+| --- | --- | --- | --- |
+| Source → index | Approved revisions and deletion events → searchable chunks with parent, revision and span | Old fee appears. Fetch the exact source revision and compare it with the indexed body. | Repair ingestion or rebuild the affected edition. Check deletion across indexes and caches before changing rankers. |
+| Reader → permitted pool | Identity, tenant, time and policy → eligible IDs | A restricted page surfaces. Repeat with a revoked reader and a warm cache. | Stop exposure. Enforce scope before candidate access and recheck live authority at delivery where required. |
+| Question → candidates | Original text, identifiers and filters → ordered results per retriever | A required document is absent everywhere. Try exact ID lookup under the same reader. | If lookup fails, inspect scope and ingestion. Otherwise compare lexical and dense recall before adding a stage. |
+| Candidates → final order | Source lists → fused pool → ranked hits | A required ID survives fusion but falls below the window. | Replay the same pool without reranking. Retain the simpler order if it meets the target. |
+| Hits → request | Ordered blocks and template → actual model input | Ranks look right but a passage is missing. Measure the final serialized request. | Check separators, headers, clipping and reserved output space. Restore the smallest complete evidence set and retest. |
+| Request → response | Permitted evidence → claims, citations or refusal | The exception reached the reader but the answer ignores it. | Check each claim against its cited span. Test refusal on insufficient or conflicting evidence. Escalate unsupported claims separately. |
+
+**Prepare the source before choosing an index.** Keep headings with paragraphs and table headers with rows. Preserve units, exceptions and effective dates. Check a sample against the original rendering. Split long sections at meaningful boundaries and deduplicate overlapping spans before packing. Keep distinct edition IDs. A stable ID can conceal a revised body or a truncated passage. Where permitted, compare a trusted digest of the approved bytes with one computed at the final handoff. A matching digest says nothing about current access.
+
+**Choose a retrieval route.** For product codes and named clauses, start with a sparse lexical baseline such as BM25. For paraphrases, compare a dense embedding index on the same permitted snapshot. Check that the query and document encoders are compatible. If the two lists rescue different misses, try hybrid fusion. If they miss the same documents, investigate preparation or query scope first. Log a query rewrite separately and keep the original as a control so a dropped negation or identifier is visible.
+
+In this example each list contributes `1 / (60 + rank)` using one-based ranks. Add contributions by ID, then break ties by ID. For boat hire, dock scores `2/61`. Permit and weather each score `1/62 + 1/63`, so permit wins the tie. The other stage scores are simulated order indicators. A real cross-encoder would score each question and candidate together. It adds work per candidate and cannot rescue a missing candidate. Compare it with fusion on exactly the same pool.
+
+**When a single page cannot answer.** For an order and its amendment, try an authorized join on order ID and applicable version first. For variable dependencies, follow a bounded second hop from an observed reference, checking scope again. Record each supporting edge. Verify that every required branch fits, even if one route already reaches the right destination. Avoid expansion when a direct lookup supplies all evidence or the links are unreliable.
+
+**Choose a packing policy.** Prefix packing preserves order. Skipping a large page may fit more later pages but can discard the governing rule. Compare both on complete evidence per question at the same limit. For a token budget, encode the assembled request with the target tokenizer and actual template, including the question and special tokens. Byte counts cannot predict that limit. Capture only complete passage IDs after the final transformation.
+
+## Connect your retriever
+
+1. Freeze one reader and two snapshots. Write a [plan](usage.md#prepare-the-plan) before inspecting candidate results. Use `match: all` for complementary sources, `any` for interchangeable editions and empty valid lists on both sides for an expected refusal. Use `k` for capture depth and `protect_k` for the protected prefix. Set `require_context` when you can observe the assembled input.
+2. Export two maps keyed by question ID. Each row has ordered `hits`, optional named `stages` of ID and score pairs, and `context_ids` when requested. Preserve list order and scope IDs to the correct question and edition. Check per-question membership before export because the plan allowlist spans a whole side. Keep private captures local.
+3. Follow [Start without HTTP](usage.md#start-without-http) for runnable sample maps. With your own files in the source root, run the following in the same shell.
+
+```sh
+python3 -B -m retrieval_replay plan plan.json
+python3 -B -m retrieval_replay pair plan.json before.json after.json --export "$work/recorded.json"
+python3 -B -m retrieval_replay diagnose "$work/recorded.json"
+```
+
+If you need live capture, [connect two trusted local test endpoints](usage.md#capture-and-review). A service can log or forward requests. Enforce permissions there. Replay can flag a returned forbidden ID only after exposure. For a real local BM25 index, the optional [Haystack example](usage.md#haystack-example) removes a page and restores it. Its [context variant](usage.md#verify-the-assembled-context) keeps ranks fixed and changes a character budget.
+
+## Evaluate a release
+
+Use one row per question. For the 112-byte comparison, the required sets have sizes 2, 1 and 1. The top two contain 2, 1 and 1 required IDs before, then 1, 1 and 1 after. Count each question equally.
+
+| Measure | Hybrid | Reranked |
+| --- | --- | --- |
+| First hit belongs to the required set | 2/3 | 2/3 |
+| All required IDs in top two | 3/3 | 2/3 |
+| All required IDs in captured context | 3/3 | 2/3 |
+| Mean recall at two, required fraction per question | (1 + 1 + 1) / 3 = 1 | (½ + 1 + 1) / 3 = 5/6 |
+| Mean precision at two, relevant hits per two slots | (1 + ½ + ½) / 3 = 2/3 | (½ + ½ + ½) / 3 = 1/2 |
+
+The last two measures are hand calculations. The two 2/3 coverage results miss different questions. Only one of three still meets both requirements. Report gained and lost question IDs separately. For refusals, count correct empty returns over expected refusals and false refusals over answerable questions. This case has zero expected refusals, so refusal performance is unknown. A missing capture is a separate observation gap.
+
+**Before rollout**, freeze judgments and keep related questions and source versions together when separating development from held-out evaluation. Include rare exceptions, changed editions and revoked readers. Tune on development only. On untouched cases compare the same readers, workload and budgets. Report missing observations, paired losses and uncertainty for small slices. Review generated answers separately for supported claims, citation accuracy and appropriate abstention.
+
+**During rollout**, record end-to-end median and p95 latency, stage timings, actual calls including retries and cost per supported answer. Divide total measured spend, including failures, by the number of supported answers. With zero supported answers, leave that ratio undefined. Measure cold and warm caches separately. Track source freshness, deletion lag, capture gaps and refusal rates by release. Keep raw text out of routine logs.
+
+Set thresholds and an owner before a limited rollout. Stop on unauthorized exposure. Pause when required observations disappear. For a reproducible loss, restore the last authorized configuration, verify against the frozen baseline and recheck current permissions. Never restore revoked access with an old index. The CLI makes no deployment changes.
+
+## Reuse the worksheet
+
+**Transfer drill.** A new handbook keeps its ID. Both runs return the same two IDs and the same citations. A user reports an obsolete fee. Before reading the check below, write the smallest observation that distinguishes stale indexing, clipped context and an unsupported generated answer. Decide what would make you stop.
+
+<details>
+<summary>Compare your investigation</summary>
+
+Check the approved edition against the indexed span, then the actual delivered span, then the cited claim. A stale index calls for refresh. An intact index with missing bytes points to assembly. If both spans match, inspect the generated answer and citation. With only IDs, leave the cause open. Repeat with a permitted control and a revoked reader before resuming.
+
+</details>
+
+Copy this record for the next change.
+
+```text
+Decision, owner and reversal trigger
+Reader, tenant, source revisions, deletion watermark
+Query slice, held-out split and independent requirements
+Baseline and candidate, one changed variable
+Capture k, protected prefix, packing rule, unit and budget
+Required IDs, ranked positions, final context, missing observations
+Per-query gains and losses, refusal and citation checks
+Latency, attempts, spend and denominators
+Smallest discriminating check and observed result
+Rollback target, same-plan repair evidence, remaining uncertainty
+```
+
+## Check the actual wording
+
+Two editions can have the same ID, rank and byte length. From the source root, try this application-side check.
+
+```sh
+PYTHONPATH=src python3 -B examples/edition.py
+```
+
+For each of two orders the ID comparison passes. Replacing **30 days** with **90 days** in the captured clause leaves that verdict unchanged. The separate wording check holds the change. Missing text yields UNKNOWN and restoring the approved clause passes. This exact comparison works for a fixed required clause. It cannot judge paraphrases. Have the policy owner supply the approved revision independently. Use a new source ID for an authorized revision.
+
+## Further reading
+
+- [Elastic’s reciprocal rank fusion reference](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion) gives the formula and rank-window choices for a live engine.
+- [Haystack’s InMemoryBM25Retriever](https://docs.haystack.deepset.ai/docs/inmemorybm25retriever) describes the lexical component used by the optional example.
+
+[Back to the CLI](../README.md)

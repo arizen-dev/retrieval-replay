@@ -60,6 +60,10 @@ def validate_plan(plan):
     keys = {"questions", "allowed", "k"}
     if "protect_k" in plan:
         keys.add("protect_k")
+    if "context_budget_bytes" in plan:
+        keys.add("context_budget_bytes")
+        budget = plan["context_budget_bytes"]
+        require(type(budget) is int and budget > 0, "expected a positive byte budget")
     fields(plan, keys, "plan")
     k = plan["k"]
     require(type(k) is int and 1 <= k <= 100, "k must be an integer from 1 to 100")

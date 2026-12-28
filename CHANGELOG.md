@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.0a8 · Developer preview
+
+Compare a synthetic hybrid ranking with a reranked version under a fixed UTF-8 byte budget. The optional plan field `context_budget_bytes` prevents verifying a repair under a different declared budget. Existing plans still work. Keep the matching reader for archived reports. The [field guide](docs/field-guide.md) walks through the evidence and its limits.
+
 ## 0.1.0a7 · Developer preview
 
 Compare saved rankings or local HTTP endpoints. Check the evidence in a ranked window and, when recorded, the final context. Export an offline report and check a repair against the same plan and baseline.

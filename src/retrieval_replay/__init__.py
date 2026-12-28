@@ -1,3 +1,3 @@
 """Offline and loopback retrieval checks for paired evidence."""
 
-__version__ = "0.1.0a7"
+__version__ = "0.1.0a8"

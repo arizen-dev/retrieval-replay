@@ -202,6 +202,8 @@ def build(pair):
                 f"{rate} · {complete}/{total} planned · {total - seen} missing"
             )
     summary = "Complete in the ranked window · " + " → ".join(parts)
+    if "context_budget_bytes" in plan:
+        summary += f" · Declared evidence budget {plan['context_budget_bytes']} bytes"
     return {
         "schema": "vela.report.v1",
         "version": __version__,

@@ -4,7 +4,7 @@ In retrieval-augmented generation (RAG), an application looks up sources and inc
 
 This map follows the sources from preparation through search and ranking to the model input and the answer. The last stage covers evaluation, rollout and recovery.
 
-[First run](../README.md#first-offline-run) · [Learn by running](#learn-by-running) · [Choose a baseline](#choose-a-baseline) · [Diagnose a failure](#diagnose-a-failure) · [Record a decision](field-guide.md#reuse-the-worksheet)
+[Design and optimize retrieval](optimization.md) · [First run](../README.md#first-offline-run) · [Learn by running](#learn-by-running) · [Choose a baseline](#choose-a-baseline) · [Diagnose a failure](#diagnose-a-failure) · [Record a decision](field-guide.md#reuse-the-worksheet)
 
 | Phase | Input → output | Decision before moving on |
 | --- | --- | --- |
@@ -16,6 +16,15 @@ This map follows the sources from preparation through search and ranking to the 
 Retrieval Replay checks the records you or the synthetic lab supply. Its command-line interface (CLI) compares runs, shows recorded search stages, checks which source IDs appear in the final input record and verifies a repair against the same baseline. The rest of the map describes the systems that produce those records. Your application and its operators maintain the index, enforce access, run the model and manage rollout.
 
 [Plan a query](query-planning.md) · [Compare SQL and graph paths](paths.md) · [Migrate an index](search.md#migrate-embeddings-and-indexes) · [Test answers and operate the system](operations.md)
+
+### When a source looks right but the answer is wrong
+
+| What changed? | Smallest useful test |
+| --- | --- |
+| A citation looks plausible | [Trace each claim to the exact lines](operations.md#trace-a-fee-to-the-exact-lines). Separate an unsupported claim from a missing passage. |
+| An exception appears to be lost in the middle | [Vary its position](operations.md#test-for-lost-evidence-in-the-middle) after checking what actually fit. |
+| A new source has no judgment | [Review the pooled results blind](operations.md#rejudge-a-new-source-before-comparing-ranks) and [rescore both runs](operations.md#why-rescore-the-baseline). |
+| One reader lost permission | [Compare a correct refusal and a permitted answer](operations.md#check-both-readers-after-a-withdrawal) before reopening the service. |
 
 ## Learn by running
 

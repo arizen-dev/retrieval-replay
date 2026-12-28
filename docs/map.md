@@ -100,7 +100,7 @@ First reproduce a failure the simpler route cannot fix. Keep the reader, source 
 | Old policy after an update | Compare authoritative revision, indexed text and delivered text | Repair the first mismatch. [Same-ID wording check](field-guide.md#check-the-actual-wording) |
 | One reader sees another tenant’s data | Inspect scope enforcement and cache keys using synthetic identities | Stop exposure. Test live revocation and deletion before restoring service. [Plan scope](usage.md#prepare-the-plan) |
 | A source disappears after search | Compare candidate lists, final hits and consumed IDs for one question | Isolate filtering, ordering or assembly. Stage names alone do not prove execution order. [Trace checklist](field-guide.md#trace-the-system) |
-| All ranks pass but the answer is wrong | Inspect the actual request, then the cited claim | Recover missing telemetry first. Separate clipping from unsupported generation. [Transfer drill](field-guide.md#reuse-the-worksheet) |
+| The ranks pass but the answer misses an exception | [Check the model input](field-guide.md#catch-a-loss-after-ranking) | A recorded input missing a required exception gives HOLD. A missing record gives INCONCLUSIVE. If the exception arrived intact, [check the answer](operations.md#verify-the-last-handoff). |
 | More calls with unchanged quality | Count calls and retries by operation, then compare slow requests | Disable the added stage on a matched replay and inspect the lost and gained questions. [Release measures](field-guide.md#evaluate-a-release) |
 
 ## Evaluate and operate

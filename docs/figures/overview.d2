@@ -1,0 +1,74 @@
+# Compare the recorded source IDs in examples/compare.py. Context checks are optional in other plans.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 8
+  }
+}
+style.fill: "#FFFFFF"
+grid-columns: 1
+grid-gap: 8
+classes: {
+  title: {
+    width: 360
+    height: 48
+    style: {
+      fill: "#1C4863"
+      stroke: "#1C4863"
+      font-color: "#FFFFFF"
+      bold: true
+      font-size: 24
+      border-radius: 8
+    }
+  }
+  record: {
+    width: 164
+    height: 102
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#3D739C"
+      font-color: "#193A53"
+      font-size: 22
+      border-radius: 8
+    }
+  }
+  note: {
+    shape: text
+    style.font-size: 21
+    style.font-color: "#193A53"
+  }
+}
+app: "Your search app" {class: title}
+questions: "Ask both versions the same questions." {class: note}
+versions: "" {
+  grid-columns: 2
+  grid-gap: 12
+  style.stroke-width: 0
+  style.fill: "#FFFFFF"
+  before: "Before\nRanked IDs\nInput IDs" {class: record}
+  after: "After\nRanked IDs\nInput IDs" {class: record}
+}
+arrow: "↓  Use both saved runs" {class: note; style.bold: true; style.font-size: 22}
+replay: "Retrieval Replay" {class: title}
+compare: "In this example, check twice.\nWhich sources rank in the top two?\nWhich reach the recorded input?" {
+  class: record
+  width: 360
+  height: 100
+  style.fill: "#F4F7FA"
+  style.stroke: "#B7C7D1"
+}
+decision: "PASS · Checks clear\nHOLD · A required check fails\nINCONCLUSIVE · Missing data" {
+  class: record
+  width: 360
+  height: 106
+  style.fill: "#FFF2D7"
+  style.stroke: "#C1842D"
+  style.font-color: "#724604"
+}
+repair: "After a HOLD, test the fix with\nthe same baseline and plan." {
+  class: record
+  width: 360
+  height: 78
+  style.bold: true
+}
+limit: "Replay does not see the model’s\nanswer. Check it separately." {class: note}

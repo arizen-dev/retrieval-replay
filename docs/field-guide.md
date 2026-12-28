@@ -2,7 +2,7 @@
 
 [System map](map.md) · [First offline run](../README.md#first-offline-run) · [CLI and capture format](usage.md) · [Decision worksheet](#reuse-the-worksheet)
 
-Start with the decision you need to make. Each exercise runs offline on invented records. You supply the approved sources, permissions, judgments and captures for your own system.
+A search update fixes one question and breaks another. The overall score stays flat. Follow one question from the source page to the message prepared for the model. The offline exercises use invented records. For your own system, supply the approved sources, permissions, expected results and saved runs.
 
 | Practitioner question | First comparison |
 | --- | --- |
@@ -19,7 +19,7 @@ Start with the decision you need to make. Each exercise runs offline on invented
 
 ## Same score, different questions
 
-A night delivery needs a gate rule and its exception. Returns needs the desk location. Fee needs the rate. Both runs cover two of three questions in the first two positions. A colleague says the exception is back at rank two in a proposed repair. What would you need to see before accepting it?
+A driver needs the gate rule and its exception for a night delivery (`night`). The other two questions are “Where do I return a delivery?” (`returns`) and “What is the delivery fee?” (`fee`). Both runs cover two of three questions in the first two positions. A colleague says the exception is back at rank two in a proposed repair. What would you need to see before accepting it?
 
 From the source root on Linux with Python 3.12, run these lines in one shell. The [example](../examples/swap.py) writes four synthetic observations with a common plan and baseline. It simulates the final inputs. No search engine or generator runs.
 
@@ -287,14 +287,14 @@ Both commands return `HOLD` (exit 1). The detailed report shows `rank 4 -> 6`. U
 
 ## Catch a loss after ranking
 
-A returns rule and its exception still rank first and second. A smaller prompt drops the exception. Compare the [recorded inputs](../examples/context.json) with both checks.
+A returns rule and its exception still rank first and second. The new input lists only the rule. Can you tell whether the exception ran out of space? Compare the [recorded inputs](../examples/context.json) with both checks.
 
 ```sh
 PYTHONPATH=src python3 -B -m retrieval_replay diagnose examples/context.json
 PYTHONPATH=src python3 -B -m retrieval_replay replay examples/context.json --plain
 ```
 
-Both return HOLD (1). Ranked coverage stays 1/1. The recorded context lacks `exception`. Set `require_context` to true per question and record `context_ids` after assembling the final request. Missing observations return INCONCLUSIVE (2). [Reproduce the loss and repair with Haystack](usage.md#verify-the-assembled-context).
+Both return HOLD (1). Ranked coverage stays 1/1. The recorded context lacks `exception`. The IDs alone cannot tell you whether a size limit or a filter removed it. Set `require_context` to true per question and record `context_ids` after assembling the final request. A missing or null list gives INCONCLUSIVE (2). An observed empty list shows that neither required source made it, so HOLD (1). [Reproduce the loss and repair with Haystack](usage.md#verify-the-assembled-context).
 
 ## Find the missing page
 

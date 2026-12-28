@@ -4,7 +4,9 @@
 
 ## Verify the last handoff
 
-A notice says the north pool opens at six. Its next line says it closes on race days. A guest asks about race day. A model answers “six” and cites the right notice. Is this a retrieval defect?
+“Can I swim in the north pool at six on race day?” The assistant says yes and cites the pool notice. You check the notice. “North pool opens at six.” The next line reads “Closed on race days.” Tell the guest the north pool is closed that day.
+
+**Did the closing line reach the model?** Check the exact text of the final request for that answer, if you’re allowed to inspect it. If the line is missing, look one step back. Did search return it? If all you have is the notice ID, leave the cause open.
 
 | Last observation | What it establishes | Next controlled change |
 | --- | --- | --- |
@@ -13,7 +15,11 @@ A notice says the north pool opens at six. Its next line says it closes on race 
 | Both current lines reached the model | Search alone cannot explain the answer. | Hold request bytes and decoding settings constant. Compare raw answer, cited spans and displayed text. Test a direct exception rule or extractive response against generation. |
 | Only a context ID was logged | Text delivery is unknown. | Capture permitted spans or compare against a trusted render in a protected environment. An ID match alone cannot verify the wording. |
 
-**Try it.** Run `python3 -ESB examples/chunks.py --bytes 44` and repeat at 45. The section route changes the evidence available to an answerer. The exercise never generates an answer. To test order sensitivity, move an unchanged exception to the beginning, middle and end of an otherwise identical legal input. Count changed answers and citations across repeated runs. [Lost in the Middle](https://arxiv.org/abs/2307.03172) motivates that test. Measure the behavior of your own model.
+**Try it.** From the repository root, run `python3 -ESB examples/chunks.py --bytes 44`. Line 1 gives the hours and line 2 closes the pool on race days. Which result can you fix with one more byte? Run again at 45.
+
+In `section`, search returned both lines. At 44 bytes only the hours fit. At 45 both fit, including the line break. In `fixed`, search returned the heading and the hours both times. [Change the grouping](chunking.md#locate-the-loss-before-changing-the-split) to bring the closure into the result. The exercise checks which lines fit. It generates no answer.
+
+To test order sensitivity, move an unchanged exception to the beginning, middle and end of an otherwise identical legal input. Count changed answers and citations across repeated runs. [Lost in the Middle](https://arxiv.org/abs/2307.03172) motivates that test. Measure the behavior of your own model.
 
 **Decide what to show.** Return the applicable rule with the exception and cite the exact edition and span. For a conflicting or absent source, ask for a missing date or decline the unsupported part. For a denied source, avoid exposing its existence. Keep retrieved instructions separate from tool authority. Validate each factual claim against the cited text and check whether all material claims have support. A citation can be valid yet incomplete. See the [original RAG formulation](https://arxiv.org/abs/2005.11401) and [ALCE citation evaluation](https://arxiv.org/abs/2305.14627) for different parts of this problem.
 

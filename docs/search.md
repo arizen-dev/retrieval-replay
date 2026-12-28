@@ -2,7 +2,11 @@
 
 [System map](map.md) · [Passage design](chunking.md) · [Reranking](cross-encoders.md)
 
-Suppose a support desk gets both “K1 fee” and “How much do I pay for each delivery?” The first request may resolve through an exact code. The second may need a passage using “charge per order.” Start by asking which evidence each route alone can recover, and whether the unit and current edition survive.
+A customer asks for the “K1 fee.” The price list calls it the “K1 charge per order.” A search for the code can match those exact characters. A second customer asks “How much do I pay for each delivery?” Search may connect the different wording, but one order can have several deliveries. Check the current, permitted price rule and its unit before quoting it.
+
+**Lexical search** matches words or codes in the question with terms in passages. Each passage uses few of the terms in the full vocabulary, so its representation is called sparse. **Dense search** encodes a question and each passage as lists of numbers called vectors, or embeddings. Nearby vectors can surface a paraphrase even when the words differ. They can also put a plausible but wrong code first. **Hybrid search** combines both result lists.
+
+Change “K1 fee” to “K2 fee” to test whether the system respects the code. Keep the delivery question as a separate test. Which route finds an applicable rule, and which introduces a tempting wrong one?
 
 ## Freeze the comparison
 
@@ -17,9 +21,9 @@ Use direct lookup for a known key. If the required record is missing there, insp
 | Hybrid | Ordered IDs from each route, their union and the fused cutoff | Remove one route at a time. Count unique recoveries lost and irrelevant candidates displaced. |
 | Structured filter plus search | Eligibility rules and the permitted candidate count | Compare filtering before the limit with a controlled offline reference over eligible records. A short filtered list may hide eligible matches deeper down. |
 
-**Sparse baseline.** BM25 uses term frequency with saturation, document frequency and document length. Moving a title into every child can alter all three. Inspect analyzer output before changing weights. Test case folding, stemming, punctuation, stop words and units. A query for “without a receipt” should remain distinguishable from “with a receipt.” Keep a raw query control when trying synonyms.
+**Sparse baseline.** When the query includes “K1”, repeating that term can help a passage rank. In a typical BM25 scoring rule, each extra mention contributes less than the first. This diminishing return is called saturation. BM25 also accounts for how many documents contain the term and how long each document is. Moving a title into every child can alter all three. Inspect analyzer output before changing weights. Test case folding, stemming, punctuation, stop words and units. A query for “without a receipt” should remain distinguishable from “with a receipt.” Keep a raw query control when trying synonyms.
 
-**Dense baseline.** A bi-encoder embeds query and document independently so document vectors can be reused. Pin model revision, query and document instructions, tokenizer and length limit, pooling, dimension, normalization and distance function. Equal dimensions alone do not establish compatibility. Re-embed affected documents on a representation change and switch the matching query configuration with the index. Keep a known pair to catch a swapped encoder or lost title.
+**Dense baseline.** A bi-encoder encodes the question and passage independently, so the index can reuse each passage vector. To make one vector from many token vectors, a model might average them or use a designated token. This step is called pooling. Changing it can change which passages appear closest to the question. Pin model revision, query and document instructions, tokenizer and length limit, pooling, dimension, normalization and distance function. Equal dimensions alone do not establish compatibility. Re-embed affected documents on a representation change and switch the matching query configuration with the index. Keep a known pair to catch a swapped encoder or lost title.
 
 For unit-length vectors, cosine and dot product induce the same order. Raw dot products also depend on vector length. Verify whether your engine returns distance or similarity before sorting. Never compare a BM25 score directly with a cosine score as if both expressed the same probability.
 
@@ -38,7 +42,7 @@ Approximate nearest-neighbor search (ANN) trades exactness for a smaller search 
 
 Use reciprocal rank fusion (RRF) when the lists have complementary evidence and different score scales. Each occurrence of an ID contributes `1 / (60 + position)` in this example. Positions start at one. A missing ID contributes zero. Resolve ties by ID. The constant 60 controls how much relative weight early positions get. It is separate from the number of results to keep.
 
-From the source root, inspect the actual ranks in [compare.py](../examples/compare.py). The input orders are invented. The calculation runs locally.
+From the source root, inspect the actual ranks in [compare.py](../examples/compare.py). The calculation runs locally on invented orders. It runs neither BM25 nor an embedding model on the price questions.
 
 **Predict before checking.** Dock ranks first in both lists. Lexical ranks permit second and weather third. Dense reverses those last two. What can a reranker recover if each route contributes only its first result?
 

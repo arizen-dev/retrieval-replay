@@ -2,6 +2,8 @@
 
 [System map](map.md) · [First offline run](../README.md#first-offline-run) · [Diagnose a change](field-guide.md#try-the-case)
 
+If the fee still ranks second, did it make it into the request? [Compare saved results](#start-without-http) first. To check what survived the final cut, [record the selected sources](#verify-the-assembled-context) as well as their ranks.
+
 Use synthetic data and trusted test services. A service can log questions, forward them or incur charges. Retrieval Replay cannot control what the service does. The exported JSON includes question text, ranked and recorded context IDs, scores, stage names and the report. Keep it private.
 
 ## Install from source

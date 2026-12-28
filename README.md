@@ -1,6 +1,8 @@
 # Retrieval Replay
 
-**Which questions lost a required source when search changed?** Retrieval Replay compares two saved runs or two local endpoints. Search engineers can inspect ranks and final context, then verify a repair against the same baseline. If you’re learning retrieval-augmented generation (RAG), use the offline lab to see how a good search result can still leave an answer unsupported.
+A search change puts the locker deposit first but moves the badge replacement guide down a place. The number of correct first results stays the same. **Would you ship the change?**
+
+Retrieval Replay compares the old and new results for each question. It shows which sources moved, checks what the app recorded in the model input and lets you test a repair.
 
 ## First offline run
 
@@ -10,7 +12,19 @@ From a source copy on Linux with CPython 3.12, run this synthetic check. No inst
 PYTHONPATH=src python3 -B -m retrieval_replay demo repaired
 ```
 
-Look for `Questions with a valid first hit | 1/2 -> 2/2` and `PASS | no new loss on these checks` (exit 0). Now remove `repaired` and run again. One question improves while another loses its first result. The total stays at 1/2 and the command deliberately exits 1 with HOLD. [Inspect the two runs and verify the repair](docs/field-guide.md#inspect-and-replay).
+Look for `Questions with a valid first hit | 1/2 -> 2/2` and `PASS | no new loss on these checks` (exit 0). Now remove `repaired` and run again. The deposit rises to first. The current badge guide slips to second. A different question fails, still 1/2. Replay returns HOLD (exit 1). [Inspect both runs and verify the repair](docs/field-guide.md#inspect-and-replay).
+
+## Where the checks fit
+
+In retrieval-augmented generation (RAG), an app looks up sources and fits selected passages into a request before a model writes an answer. A fee can rank second but get squeezed out by a long notice about opening hours. [Try the three questions](#run-a-change-review) or [trace the two failures](docs/field-guide.md#two-ways-to-lose-evidence).
+
+Your app enforces permissions. Give Replay two saved runs or connect two local endpoints. Each source has an identifier (ID). The first demo checks ranks alone. The example below also checks which IDs the app recorded after fitting passages into the request.
+
+<img src="docs/figures/overview.png" width="382" alt="The app records ranked and selected source IDs before and after a change. Replay checks each question against the plan, then tests repairs against the same starting run.">
+
+[Figure source (D2)](docs/figures/overview.d2) · [Open full size](docs/figures/overview.png)
+
+A new ranking loss or a failed input requirement means HOLD. A missing required recording means INCONCLUSIVE. After a fix, repeat the same checks against the original run. PASS can leave an old ranking miss in place. Even a matching ID can hide an edited rule. [Check the wording](docs/field-guide.md#check-the-actual-wording) and [verify the answer](docs/operations.md#verify-the-last-handoff) separately.
 
 ## Choose a route
 
@@ -33,16 +47,6 @@ Look for `Questions with a valid first hit | 1/2 -> 2/2` and `PASS | no new loss
 | Answer | [Context packing](docs/field-guide.md#inspect-the-packed-bytes) · [Generation, citation and abstention](docs/operations.md) |
 | Operate | [Evaluation and splits](docs/operations.md#design-the-comparison) · [Monitoring, cost and rollback](docs/operations.md#run-and-recover) · [CLI and Haystack](docs/usage.md) |
 
-## Where the checks fit
-
-**Build** · [Approve and version sources → parse and split → index permitted content](docs/map.md#prepare-the-corpus)
-
-**Serve** · [Identify the reader → interpret the query → retrieve and rank](docs/map.md#retrieve-and-rank) → [pack evidence → generate, cite or abstain](docs/map.md#assemble-and-answer)
-
-**Operate** · [Compare individual questions → monitor cost and failures → verify recovery](docs/map.md#evaluate-and-operate)
-
-Your application supplies the expected sources, enforces permissions and records what happened. Replay checks those observations. A PASS can leave old misses in place. IDs alone cannot prove the wording reached a model or that an answer is correct.
-
 ## Run a change review
 
 Use a fresh shell in the source root. Run the lines separately, since both comparisons deliberately return HOLD (1).
@@ -61,7 +65,7 @@ python3 -B -m retrieval_replay repair "$work/test/changed.json" "$work/test/repa
 | Question | All required IDs in top two? | All in packed input? |
 | --- | --- | --- |
 | Boat hire | No, permit third | Yes |
-| Locker fee | Yes, fee second | No, only hours fit |
+| Locker fee | Yes, fee second | No, only café hours fit |
 | Key return | Yes | Yes |
 
 Read the [rank and packing diagram](docs/field-guide.md#two-ways-to-lose-evidence), then [test 114 and 115 bytes](docs/field-guide.md#try-the-case). Reverting the simulated reranker under the original limit gives `REPAIR VERIFIED` and exit 0. The [separate packing exercise](docs/field-guide.md#inspect-the-packed-bytes) changes how passages are selected and counts ID labels in its budget.

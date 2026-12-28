@@ -2,17 +2,19 @@
 
 [System map](map.md) · [Candidate retrieval](search.md) · [Repair checks](field-guide.md#verify-the-repair)
 
-Try a cross-encoder when the right passage reaches the candidate pool but too often lands below the positions your application uses. First count how many questions have **every** required passage somewhere in the pool. At a fixed pool that fraction is an upper bound on the coverage any reordering can achieve.
+A boat rental desk needs the permit rule among its first two results. Search found it in third place. A second scoring pass could move it up. What if the rule never made the list? No rearrangement can bring it back.
 
-A bi-encoder lets you precompute document representations. A cross-encoder processes a query and one candidate together, letting their tokens interact before it produces a relevance score. A different question needs new pair scores. That makes rescoring a bounded shortlist attractive when a full collection scan would cost too much.
+The second pass is **reranking**. Count how many questions already have **every** required passage somewhere on the shortlist. With that list fixed, this fraction is the most any reordering can cover.
+
+A **bi-encoder** can score many passages cheaply because it encodes them in advance and compares the question with each stored representation. A **cross-encoder** reads the question and one passage together so it can score how the words relate across the pair. Each new question needs a fresh calculation for every passage. Rescoring ten shortlisted passages costs ten such comparisons, even when the collection holds a million.
 
 ## Isolate ordering from assembly
 
-The [local example](../examples/compare.py) uses simulated lexical, dense and reranked orders. It actually fuses the lists, checks that reranking preserves their members and packs whole pages. It measures the effect of an ordering choice. It runs no cross-encoder.
+The [local example](../examples/compare.py) uses simulated lexical, dense and reranked orders. The code combines the lists, checks that reranking preserves their members and packs whole pages. It tests the effect of a different order without running a model.
 
-**Exercise.** Capture three hits, protect the first two and require the final evidence independently. Before inspecting the verdict, write down the outcome you would expect if all three hits still contained the correct pages. Would increasing the byte limit fix every loss?
+The example records three hits. Its plan sets **`protect_k = 2`**. The first two results must keep the required sources. A separate check asks which whole pages fit into the model input. A third-ranked page can reach that input and still fail the ranking rule. Set both requirements before comparing runs and keep them fixed.
 
-Inspect the [three source records](field-guide.md#try-the-case) before you look at the verdict. Boat hire needs dock and permit, locker hire needs fee, and key return needs keys. The longer locker notice takes 82 UTF-8 bytes, the separator 2 and the fee 31. The packer stops at the first page that will not fit. Predict which requirement is still at risk even when the fee fits.
+Inspect the [three source records](field-guide.md#try-the-case). Boat hire needs dock and permit, locker hire needs fee, and key return needs keys. The longer café notice takes 82 UTF-8 bytes, the separator 2 and the fee 31. The packer stops at the first page that will not fit. Predict which loss a change from 114 to 115 bytes can repair.
 
 Run separately in one shell from the source root. The comparisons deliberately return HOLD (1).
 

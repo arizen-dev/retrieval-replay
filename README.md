@@ -2,6 +2,8 @@
 
 A practical guide to designing, evaluating and improving RAG systems.
 
+[Start with a five-minute search on these files](LEARN.md). Follow the same result through trace exports, reranking, citation checks and a two-hop lookup.
+
 Compare two local search runs question by question. From the source root in a Python 3.12 virtual environment, install the CLI and point it at your [sanitized local captures](SECURITY.md) and [plan](docs/usage.md#prepare-the-plan).
 
 ```sh

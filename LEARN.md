@@ -1,6 +1,6 @@
 # Find the first place a source went missing
 
-Use the Markdown files in this checkout as a search collection. You will make a release decision, read three kinds of trace, roll back a ranking change and check the words behind a citation. For a live project, start with the [input contract](ARCHITECTURE.md) and [limits](TRADEOFFS.md#when-not-to-use-this).
+Use the Markdown files in this checkout as a search collection. You will make a release decision, read four kinds of trace, roll back a ranking change and check the words behind a citation. For a live project, start with the [input contract](ARCHITECTURE.md) and [limits](TRADEOFFS.md#when-not-to-use-this).
 
 Start in the source root on Linux with Python 3.12 and SQLite FTS5. Keep one shell open. Run lines individually without `set -e`. Several checks deliberately return **1** (HOLD) or **2** (INCONCLUSIVE). **0** means the named check passed. The [local producer](benchmarks/learn.py) writes to a new directory. No installation, model or account is required.
 
@@ -28,12 +28,12 @@ Open `plan.json`. The allowed guides stay fixed. The question requires `map`, an
 
 ## Level 2 Intermediate
 
-**Bring a trace.** The producer wrote the same measured ranks in three export layouts. It used local serializers, without calling a provider. Predict which facts you can still verify if the export lacks final context.
+**Bring a trace.** The producer wrote the same measured ranks in four export layouts. It used local serializers, without calling a provider. Predict which facts you can still verify if the export lacks final context.
 
 ```text
-OTLP span       LangSmith run       Responses file search
-    |                |                        |
-    +----------------+------------------------+
+OTLP span    LangSmith run    LlamaIndex event    Responses search
+    |                |                 |                 |
+    +----------------+-----------------+-----------------+
                      v
        question ID + ordered source IDs
                      |
@@ -41,10 +41,11 @@ plan --------------> diff ------> saved pair ------> replay
 ```
 
 ```sh
-for fmt in otlp langsmith openai; do
+for fmt in otlp langsmith llamaindex openai; do
   python3 -B -m retrieval_replay diff "$d/before-$fmt.jsonl" "$d/after-$fmt.jsonl" --format "$fmt" --plan "$d/plan.json" --export "$d/$fmt.json"
 done
 python3 -B -m retrieval_replay inspect "$d/otlp.json"
+python3 -B -m retrieval_replay diff "$d/before-llamaindex.jsonl" "$d/after-llamaindex.jsonl" --format llamaindex --plan "$d/plan.json" --html "$d/diff.html"
 ```
 
 <details>
@@ -55,6 +56,7 @@ Each comparison holds the same loss. Inspect should show `map, optimization, fie
 | File | Source of rank order |
 | --- | --- |
 | OpenTelemetry OTLP JSON with OpenInference attributes | Numeric index in `retrieval.documents.N.document.id` |
+| LlamaIndex RetrievalEndEvent | Array order of `nodes[].node.id_` |
 | LangSmith retriever run | Array order of `outputs.documents[].id` |
 | OpenAI Responses | Array order of one completed file search call’s `results[].file_id` |
 

@@ -28,6 +28,18 @@ def run(key, hits):
     }
 
 
+def event(key, hits):
+    return {
+        "class_name": "RetrievalEndEvent",
+        "tags": {"question_id": key},
+        "str_or_query_bundle": "<script>PRIVATE</script>",
+        "nodes": [
+            {"node": {"id_": x, "text": "PRIVATE"}, "score": i}
+            for i, x in enumerate(hits)
+        ],
+    }
+
+
 def trace(key, hits):
     values = {
         "openinference.span.kind": "RETRIEVER",
@@ -65,7 +77,12 @@ class Adapters(CliCase):
         self.assertNotIn("PRIVATE", out)
 
     def test_order_and_projection(self):
-        for fmt, make in [("otlp", trace), ("langsmith", run), ("openai", response)]:
+        for fmt, make in [
+            ("llamaindex", event),
+            ("otlp", trace),
+            ("langsmith", run),
+            ("openai", response),
+        ]:
             with self.subTest(fmt=fmt):
                 target = self.root / fmt
                 self.compare(
@@ -110,3 +127,52 @@ class Adapters(CliCase):
             [response("q", ["a"]), response("r", ["a"])],
             [response("q", None), response("r", ["a", "PRIVATE"])],
         )
+
+    def test_single_file_report(self):
+        for fmt, make in (("llamaindex", event), ("otlp", trace), ("langsmith", run)):
+            for code, verdict, hits in ((0, "PASS", ["a"]), (1, "HOLD", ["b"])):
+                path = self.root / f"{fmt}-{code}.html"
+                self.compare(
+                    code,
+                    verdict,
+                    fmt,
+                    [make("q", ["a"])],
+                    [make("q", hits)],
+                    "--html",
+                    path,
+                )
+                page = path.read_text()
+                self.assertIn(verdict, page)
+                self.assertIn("Content-Security-Policy", page)
+                self.assertNotIn("PRIVATE", page)
+                self.assertNotIn("<script", page)
+                self.assertEqual(path.stat().st_mode & 0o077, 0)
+                self.compare(
+                    2,
+                    "choose a new",
+                    fmt,
+                    [make("q", ["b"])],
+                    [make("q", ["a"])],
+                    "--html",
+                    path,
+                )
+                self.assertEqual(page, path.read_text())
+
+    def test_event_identity_and_missing_nodes(self):
+        good = event("q", ["a"])
+        for bad in (
+            dict(good, class_name="RetrievalStartEvent"),
+            dict(good, tags={}),
+            dict(good, nodes=[{"node": {"id": "a"}}]),
+            dict(good, nodes=None),
+        ):
+            self.compare(2, "INCONCLUSIVE", "llamaindex", [good], [bad])
+        self.compare(1, "new false refusal", "llamaindex", [good], [event("q", [])])
+
+    def test_otlp_batch_preserves_questions_and_checks_tail(self):
+        before = [trace("q", ["a"]), trace("r", ["a"])]
+        batch = trace("r", ["a"])
+        batch["resourceSpans"].extend(before[0]["resourceSpans"])
+        self.compare(0, "PASS", "otlp", before, [batch])
+        batch["resourceSpans"].append(batch["resourceSpans"][0])
+        self.compare(2, "duplicate question", "otlp", before, [batch])

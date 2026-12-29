@@ -64,10 +64,14 @@ def langsmith(row):
     return ranked(outputs["documents"], "id")
 
 
-def otlp(row):
-    resource = one(row.get("resourceSpans"))
-    scope = one(resource.get("scopeSpans"))
-    span = one(scope.get("spans"))
+def children(row, key):
+    items = obj(row).get(key)
+    require(isinstance(items, list) and items, INVALID)
+    return items
+
+
+def otlp(span):
+    obj(span)
     code = obj(span.get("status", {})).get("code", 0)
     dropped = span.get("droppedAttributesCount", 0)
     require(
@@ -109,13 +113,38 @@ def otlp(row):
 
 
 def adapt(row, format_name):
+    """Yield every retrieval in a record. Never silently skip a mixed batch."""
     if format_name == "native":
-        return row
+        yield row
+        return
     obj(row)
-    markers = {"resourceSpans", "run_type", "object", "hits", "context_ids", "stages"}
+    markers = {
+        "resourceSpans",
+        "run_type",
+        "class_name",
+        "object",
+        "hits",
+        "context_ids",
+        "stages",
+    }
     require(len(markers.intersection(row)) == 1, INVALID)
     if format_name == "otlp":
-        metadata, hits = otlp(row)
+        for resource in children(row, "resourceSpans"):
+            for scope in children(resource, "scopeSpans"):
+                for span in children(scope, "spans"):
+                    metadata, hits = otlp(span)
+                    yield {"id": metadata.get("question_id"), "hits": hits}
+        return
+    if format_name == "llamaindex":
+        require(row.get("class_name") == "RetrievalEndEvent", INVALID)
+        metadata = obj(row.get("tags"))
+        nodes = row.get("nodes")
+        require(nodes is None or isinstance(nodes, list), INVALID)
+        hits = (
+            None
+            if nodes is None
+            else [obj(obj(n).get("node")).get("id_") for n in nodes]
+        )
     elif format_name == "langsmith":
         metadata = obj(obj(row.get("extra")).get("metadata"))
         hits = langsmith(row)
@@ -123,4 +152,4 @@ def adapt(row, format_name):
         require(format_name == "openai", INVALID)
         metadata = obj(row.get("metadata"))
         hits = openai(row)
-    return {"id": metadata.get("question_id"), "hits": hits}
+    yield {"id": metadata.get("question_id"), "hits": hits}

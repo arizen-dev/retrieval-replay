@@ -23,10 +23,19 @@ def save(path, data):
 
 
 def formats(root, side, hits, started):
-    """Serialize actual local results in the three adapter input layouts."""
+    """Serialize actual local results in the adapter input layouts."""
     ended = time.time_ns()
     metadata = {"question_id": "map"}
     save(root / f"{side}.jsonl", {"id": "map", "hits": hits})
+    save(
+        root / f"{side}-llamaindex.jsonl",
+        {
+            "class_name": "RetrievalEndEvent",
+            "tags": metadata,
+            "str_or_query_bundle": "system map",
+            "nodes": [{"node": {"id_": hit}} for hit in hits],
+        },
+    )
     uid = uuid4()
     save(
         root / f"{side}-langsmith.jsonl",

@@ -47,18 +47,18 @@ def load_jsonl(path, plan, format_name="native"):
         while raw := stream.readline(remaining + 1):
             remaining -= len(raw)
             require(remaining >= 0, "capture exceeds 4 MiB")
-            row = adapt(decode(raw), format_name)
-            require(
-                isinstance(row, dict)
-                and {"id", "hits"}
-                <= row.keys()
-                <= {"id", "hits", "context_ids", "stages"},
-                "expected id, hits and optional context_ids or stages",
-            )
-            key = row.pop("id")
-            require(token(key) and key in rows, "unexpected question ID")
-            require(rows[key] is None, "duplicate question ID")
-            rows[key] = row
+            for row in adapt(decode(raw), format_name):
+                require(
+                    isinstance(row, dict)
+                    and {"id", "hits"}
+                    <= row.keys()
+                    <= {"id", "hits", "context_ids", "stages"},
+                    "expected id, hits and optional context_ids or stages",
+                )
+                key = row.pop("id")
+                require(token(key) and key in rows, "unexpected question ID")
+                require(rows[key] is None, "duplicate question ID")
+                rows[key] = row
     require(None not in rows.values(), "missing question ID")
     return rows
 

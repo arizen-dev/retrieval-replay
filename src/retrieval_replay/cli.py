@@ -93,9 +93,12 @@ def main(argv=None):
         if name == "diff":
             sub.add_argument(
                 "--format",
-                choices=("native", "otlp", "langsmith", "openai"),
+                choices=("native", "otlp", "langsmith", "llamaindex", "openai"),
                 default="native",
                 help="JSONL format for both captures (default: native)",
+            )
+            sub.add_argument(
+                "--html", type=Path, help="write a new standalone HTML comparison"
             )
             sub.add_argument("before", type=Path, help="baseline JSONL")
             sub.add_argument("after", type=Path, help="candidate JSONL")
@@ -186,6 +189,16 @@ def main(argv=None):
         code, lines = evaluate(
             pair, args.plain, args.command in ("inspect", "diagnose")
         )
+        if args.command == "diff" and args.html:
+            from .html_report import render
+            from .report import build
+
+            require(not args.export, "choose --html or --export for this run")
+            page = render(build(pair)).encode()
+            with open(
+                args.html, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)
+            ) as f:
+                f.write(page)
         if args.export:
             export(args.export, pair, code, lines)
     except ScopeViolation as exc:

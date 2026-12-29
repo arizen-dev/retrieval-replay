@@ -28,7 +28,7 @@ class Learn(CliCase):
         self.invoke("prepare", self.d)
 
     def test_projected_ranks_match_local_rows(self):
-        for fmt in ("native", "otlp", "langsmith", "openai"):
+        for fmt in ("native", "otlp", "langsmith", "llamaindex", "openai"):
             suffix = "" if fmt == "native" else "-" + fmt
             target = self.root / fmt
             self.run_cli(

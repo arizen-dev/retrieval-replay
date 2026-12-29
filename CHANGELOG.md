@@ -1,5 +1,15 @@
 # Changes
 
+## Unreleased · v0.6 candidate
+
+Read LlamaIndex retrieval end events and multi-span OTLP retrieval batches. Write a standalone offline HTML comparison directly from `diff`.
+
+### Migration from v0.5
+
+Keep existing native, LangSmith, single-span OTLP and Responses commands. For LlamaIndex set `tags.question_id` before retrieval and preserve the returned node order. Filter OTLP batches to retrieval spans with one observation per plan question. Mixed batches and duplicate questions fail validation. See the [export contract](ARCHITECTURE.md#export-contract).
+
+Use `--html NEW_FILE` for a readable comparison or `--export NEW_FILE` for machine replay. Keep the original plan and captures. The HTML alone cannot verify a repair.
+
 ## 0.1.0a9 · Developer preview
 
 Compare two local JSONL captures with [diff](README.md#first-offline-run). It joins rows by question ID and uses the same checks, exports and repair workflow as saved JSON pairs.

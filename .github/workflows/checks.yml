@@ -24,17 +24,4 @@ jobs:
           python3.12 -m venv "$RUNNER_TEMP/build"
           "$RUNNER_TEMP/build/bin/python" -m pip install --only-binary=:all: --no-deps uv==0.13.5
           export PATH="$RUNNER_TEMP/build/bin:$PATH"
-          uv build --offline --no-python-downloads --out-dir "$RUNNER_TEMP/dist"
-          mkdir "$RUNNER_TEMP/source"
-          tar -xzf "$RUNNER_TEMP"/dist/*.tar.gz --strip-components=1 -C "$RUNNER_TEMP/source"
-          for entry in *.md docs examples src tests; do
-            diff -ru --exclude=__pycache__ "$entry" "$RUNNER_TEMP/source/$entry"
-          done
-          cd "$RUNNER_TEMP/source"
-          uv venv --offline --no-python-downloads --python 3.12 "$RUNNER_TEMP/test"
-          uv pip install --offline --no-deps --python "$RUNNER_TEMP/test/bin/python" "$RUNNER_TEMP"/dist/*.whl
-          "$RUNNER_TEMP/test/bin/python" -I -B -m unittest discover -s tests -v
-          "$RUNNER_TEMP/test/bin/retrieval-replay" demo repaired | grep -F 'PASS | no new loss'
-          "$RUNNER_TEMP/test/bin/retrieval-replay" report examples/handover.json "$RUNNER_TEMP/report" || test "$?" -eq 1
-          "$RUNNER_TEMP/test/bin/retrieval-replay" verify examples/handover.json "$RUNNER_TEMP/report" > "$RUNNER_TEMP/receipt" || test "$?" -eq 1
-          grep -F 'VERIFIED | HOLD' "$RUNNER_TEMP/receipt"
+          bash smoke.sh

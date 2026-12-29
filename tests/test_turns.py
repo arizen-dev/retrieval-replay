@@ -70,6 +70,35 @@ class Turns(CliCase):
                 self.assertIn("notice-v2", page.read_text())
             self.assertNotIn("retired", page.read_text())
 
+    def test_recovery_replaces_the_disputed_edition_only(self):
+        broken = self.generate("conflict", 1, "17, 26")
+        fixed = self.generate("recovered", 0, "both turns supported")
+        self.assertEqual(
+            (broken / "before.jsonl").read_bytes(),
+            (fixed / "before.jsonl").read_bytes(),
+        )
+        self.assertEqual(
+            (broken / "plan.json").read_text().replace("notice-v2", "notice-v3"),
+            (fixed / "plan.json").read_text(),
+        )
+        first, second = map(
+            json.loads, (fixed / "after.jsonl").read_text().splitlines()
+        )
+        self.assertEqual(
+            first, json.loads((broken / "after.jsonl").read_text().splitlines()[0])
+        )
+        self.assertEqual(second["context_ids"], ["fee", "notice-v3"])
+        self.assertIs(second["conflicting_passages"], False)
+        self.run_cli(
+            0,
+            "Typed evidence PASS",
+            "diff",
+            fixed / "before.jsonl",
+            fixed / "after.jsonl",
+            "--plan",
+            fixed / "plan.json",
+        )
+
     def test_stale_marker_does_not_clear_conflicting_editions(self):
         root = self.generate("conflict", 1, "17, 26")
         after = root / "after.jsonl"

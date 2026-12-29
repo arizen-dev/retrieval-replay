@@ -11,10 +11,7 @@ from time import perf_counter
 
 from retrieval_replay.cli import main
 
-if __package__:
-    from .compare import TARGETS
-else:
-    from compare import TARGETS
+TARGETS = json.loads(Path(__file__).with_name("targets.json").read_text())
 
 TENANTS = ("east", "west")
 QUERIES = [(text, doc) for doc, texts in TARGETS.items() for text in texts]

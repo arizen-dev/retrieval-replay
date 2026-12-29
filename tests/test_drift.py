@@ -1,16 +1,14 @@
 """Use actual source bytes and a separate tenant with overlapping local IDs."""
 
+import runpy
 import sqlite3
-import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Isolated wheel tests need the archived benchmarks, never the source package.
-with patch.object(sys, "path", [str(ROOT), *sys.path]):
-    from benchmarks import drift
+drift = SimpleNamespace(**runpy.run_path(str(ROOT / "benchmarks/drift.py")))
 
 
 class Drift(unittest.TestCase):

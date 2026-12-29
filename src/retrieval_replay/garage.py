@@ -11,6 +11,7 @@ PASSAGES = {
     "fee": ("east", "fee", "17"),
     "notice": ("east", "fee", "17"),
     "notice-v2": ("east", "fee", "26"),
+    "notice-v3": ("east", "fee", "17"),
     "west": ("west", "fee", "26"),
     "retired": ("east", "fee", "13"),
     "denied": ("east", "fee", "12"),

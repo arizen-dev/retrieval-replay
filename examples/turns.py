@@ -28,7 +28,7 @@ def preindex(records, read, day):
 
 
 def capture(case):
-    edition = "notice-v2" if case == "conflict" else "notice"
+    edition = {"conflict": "notice-v2", "recovered": "notice-v3"}.get(case, "notice")
     records = [(key, True, "2026-07-01") for key in ("permit", "fee", edition, "west")]
     records.extend(
         [("retired", True, DAY.isoformat()), ("denied", False, "2026-07-01")]
@@ -98,7 +98,7 @@ def generate(root, case):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "case", choices=("clean", "drift", "conflict", "missing", "replay")
+        "case", choices=("clean", "drift", "conflict", "missing", "recovered", "replay")
     )
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()

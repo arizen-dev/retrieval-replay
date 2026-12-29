@@ -22,12 +22,15 @@ retrieval-replay = "retrieval_replay.cli:main"
 [tool.uv.build-backend]
 module-name = "retrieval_replay"
 source-include = [
+    "smoke.sh",
+    "TRACE.md",
     "ARCHITECTURE.md",
     "LEARN.md",
     "benchmarks/learn.py",
     "tests/test_learn.py",
     "TRADEOFFS.md",
     "benchmarks/compare.py",
+    "benchmarks/targets.json",
     "benchmarks/drift.py",
     "tests/test_drift.py",
     "benchmarks/decision.py",

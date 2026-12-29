@@ -20,6 +20,10 @@ For a small reproducer, run `PYTHONPATH=src python3 -B -m retrieval_replay demo 
 
 Keep reviews specific and respectful. Explain the decision that changes and how a maintainer can reproduce it. Contributions use the [MIT license](LICENSE).
 
+## Check installed artifacts
+
+From the checkout run `bash smoke.sh` with Python 3.12, Bash, tar, diff and uv 0.13.5 available locally. The script runs offline. It builds a source distribution and wheel, compares archived files and installs each artifact in its own temporary environment. It clears Python path overrides and moves the extracted package source out of reach. Each install must load the CLI from that environment's site-packages and reproduce the [trace](TRACE.md). The full suite runs once against the wheel, using tests from the archive.
+
 ## Refresh the diagrams
 
 The [overview](README.md#where-the-checks-fit) shows a plan that checks both ranks and the recorded input. Confirm that the quickstart can still check ranks alone.

@@ -17,18 +17,7 @@ from uuid import UUID
 from retrieval_replay.cli import main
 
 # Fixed navigation targets, independent of either ranking.
-TARGETS = {
-    "chunking": ("section boundary", "split overlap"),
-    "cross-encoders": ("cross encoder scorer", "ordering assembly"),
-    "field-guide": ("decision worksheet", "same score different questions"),
-    "map": ("learn baseline", "diagnose failure"),
-    "operations": ("trace exact lines", "rejudge source"),
-    "optimization": ("comparison experiment", "recipe constraints"),
-    "paths": ("vehicle bulletin", "traversal lookup"),
-    "query-planning": ("rewrite constraints", "budget operation"),
-    "search": ("fusion decision", "embedding migration"),
-    "usage": ("jsonl plan", "haystack capture"),
-}
+TARGETS = json.loads(Path(__file__).with_name("targets.json").read_text())
 
 
 def search(db, query, headings_only, limit=3):

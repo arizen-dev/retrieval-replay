@@ -1,5 +1,7 @@
 # Retrieval Replay
 
+[Follow a disputed fee through two turns and a corrected edition](TRACE.md).
+
 A practical guide to designing, evaluating and improving RAG systems.
 
 [Start with a five-minute search on these files](LEARN.md). Follow the same result through trace exports, reranking, citation checks and a two-hop lookup.

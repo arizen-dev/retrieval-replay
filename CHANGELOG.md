@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.0a9 · Developer preview
+
+Compare two local JSONL captures with [diff](README.md#first-offline-run). It joins rows by question ID and uses the same checks, exports and repair workflow as saved JSON pairs.
+
 ## Source examples
 
 [Run a local trial](docs/optimization.md#build-a-local-trial) with your own pages, aliases and search budget. The example writes a pair for the existing replay command.

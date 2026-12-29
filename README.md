@@ -2,44 +2,66 @@
 
 A practical guide to designing, evaluating and improving RAG systems.
 
-Use the Python tool to find missing evidence and verify a repair against the original run. It compares rankings for the same questions and, when available, the source IDs recorded in the model input.
+Compare two local search runs question by question. From the source root in a Python 3.12 virtual environment, install the CLI and point it at your captures and [plan](docs/usage.md#prepare-the-plan).
 
-[Design and optimize a retrieval pipeline](docs/optimization.md) if you are starting from a question and a set of sources. The [system map](docs/map.md) covers retrieval-augmented generation (RAG) from source preparation to answer evaluation. A matching ID can hide an edited passage. Check the wording and the answer separately.
+```sh
+pip install -e .
+retrieval-replay diff before.jsonl after.jsonl --plan plan.json
+```
 
-[Build a local trial](docs/optimization.md#build-a-local-trial) with your own pages and questions. Check whether an extra search recovers enough evidence to justify its cost.
+Each capture has one UTF-8 JSON object per question. Store source IDs in rank order in `hits`. If you record which sources made it into the final model request, put those IDs in `context_ids`. For a [local example](#first-offline-run), start in a fresh directory and save these three lines as `before.jsonl`.
 
-The field guide shows [how rankings change after a repair](docs/field-guide.md#inspect-and-replay) and [where a source can disappear on its way to the model](docs/field-guide.md#two-ways-to-lose-evidence). Start with the [first offline run](#first-offline-run) to try the review before seeing the results.
+```jsonl
+{"id":"install","hits":["setup","requirements"],"context_ids":["setup","requirements"]}
+{"id":"upgrade","hits":["migration"],"context_ids":["migration"]}
+{"id":"remove","hits":["uninstall"],"context_ids":["uninstall"]}
+```
+
+## Five-minute review
+
+- **Retrieval.** Did the search find every required source? If the requirements page never appeared, check indexing and access. If it slipped below the protected cutoff, inspect ranking.
+- **Context.** If the page still ranks second but disappears from the request, inspect the template and space available for passages. Fetching more results may leave even less room.
+- **Answer.** If the recorded IDs look right, compare the actual wording with the cited claim. Replay cannot tell whether the model saw the entire passage or answered faithfully.
 
 ## First offline run
 
-A search change moves the locker deposit to first place but drops the current badge replacement guide to second. The number of correct first results stays the same. The release rule protects each previously correct first result. Would you keep the change?
+A documentation team shortens the input for its package manual. The search results stay the same, but the installation prerequisites drop out of the request.
 
-Run the **repair** first, then remove `repaired` to test the original change. Use CPython 3.12 from the source root on Linux. The example uses synthetic data and needs no installation, account, model or network.
+With the three lines above in `before.jsonl`, run this block on Linux to create the changed capture and plan. Use a fresh directory so the commands cannot overwrite your files. The IDs are illustrative. Keep your own captures and exports private.
 
 ```sh
-PYTHONPATH=src python3 -B -m retrieval_replay demo repaired
+sed 's/"context_ids":\["setup","requirements"\]/"context_ids":["setup"]/' before.jsonl > after.jsonl
+cat > plan.json <<'JSON'
+{
+  "k": 2, "protect_k": 2,
+  "allowed": {
+    "before": ["setup","requirements","migration","uninstall"],
+    "after": ["setup","requirements","migration","uninstall"]
+  },
+  "questions": [
+    {"id":"install","text":"What do I need to install?","match":"all","require_context":true,
+     "valid":{"before":["setup","requirements"],"after":["setup","requirements"]}},
+    {"id":"upgrade","text":"How do I upgrade?","require_context":true,
+     "valid":{"before":["migration"],"after":["migration"]}},
+    {"id":"remove","text":"How do I remove it?","require_context":true,
+     "valid":{"before":["uninstall"],"after":["uninstall"]}}
+  ]
+}
+JSON
+retrieval-replay diff before.jsonl after.jsonl --plan plan.json
 ```
 
-<details>
-<summary>Check the repair and the original change</summary>
-
-Look for `Questions with a valid first hit | 1/2 -> 2/2` and `PASS | no new loss on these checks` (exit 0). Without `repaired`, the total stays at 1/2, but the badge question now fails. Replay returns HOLD (exit 1). [Inspect both runs and verify the repair](docs/field-guide.md#inspect-and-replay).
-
-Neither run checks the model input. [Try a new capture](docs/field-guide.md#review-a-new-capture) where both sources rank well.
-
-</details>
+Expect `HOLD` (exit 1) and `context missing: requirements`. All three questions still have their required sources in the first two hits. Only the installation request lost a source. The capture shows where the gap appears. Inspect the application to find its cause.
 
 ## Where the checks fit
 
-A search result can rank well and still be left out of the request. For example, a long notice about opening hours can use up the space needed for a fee schedule. To check for this loss, record the source IDs again after the application has selected the passages that fit.
-
-Your application must enforce access permissions. Replay can read two saved runs or collect them from two local endpoints. The first demo checks ranks alone. The [change review](#run-a-change-review) checks both the ranking and the recorded input.
+Your application enforces access and records the results. Replay joins both captures by question ID in plan order. If you have ranks alone, omit `context_ids` and leave `require_context` out of the plan. An empty list records an observed empty input.
 
 <img src="docs/figures/overview.png" width="382" alt="The app records ranked and selected source IDs before and after a change. Replay checks each question against the plan, then tests repairs against the same starting run.">
 
 [Figure source (D2)](docs/figures/overview.d2) · [Open full size](docs/figures/overview.png)
 
-HOLD means a protected result got worse or a required check failed. If the required recording is missing, the result is INCONCLUSIVE. A PASS can still leave an older miss unresolved. [Check the wording](docs/field-guide.md#check-the-actual-wording) and [verify the answer](docs/operations.md#verify-the-last-handoff) separately.
+HOLD means a protected result got worse or a required check failed. Missing required observations give INCONCLUSIVE unless another row exposes a source outside the allowed scope, which gives HOLD. A PASS can still leave an older miss unresolved. [Check the wording](docs/field-guide.md#check-the-actual-wording) and [verify the answer](docs/operations.md#verify-the-last-handoff) separately.
 
 ## Choose a route
 
@@ -60,31 +82,23 @@ HOLD means a protected result got worse or a required check failed. If the requi
 
 ## Run a change review
 
-This example compares a hybrid search with a simulated reranker. The first two results must contain the required sources, and the same sources must fit in the recorded input. Run the lines separately in a fresh shell from the source root. Both comparisons deliberately return HOLD (1).
+Use the files from the [offline run](#first-offline-run). Run each line separately. The first comparison and its replay deliberately exit 1. For a control, reuse the intact capture as the corrected output. In a real review, substitute a fresh capture from the repaired application.
 
 ```sh
-export PYTHONPATH=src
-work=$(mktemp -d)
-python3 -ESB examples/compare.py "$work/test"
-python3 -B -m retrieval_replay replay "$work/test/changed.json" --plain
-python3 -B -m retrieval_replay diagnose "$work/test/changed.json"
-python3 -B -m retrieval_replay repair "$work/test/changed.json" "$work/test/repaired.json"
+retrieval-replay diff before.jsonl after.jsonl --plan plan.json --export broken.json
+retrieval-replay replay broken.json --plain
+retrieval-replay diff before.jsonl before.jsonl --plan plan.json --export fixed.json
+retrieval-replay repair broken.json fixed.json
 ```
 
-Only the key return question passes both checks. The permit falls to third but still fits in the 112-byte input. The locker fee stays second but the café hours leave too little room for it. Each check passes two of three questions, with a different failure.
+Look for `REPAIR VERIFIED` and exit 0. Keep the plan and baseline unchanged. Read the verdict alongside the exit code. Missing observations or invalid input can give INCONCLUSIVE (2). An import failure can also exit 1.
 
-| Question | All required IDs in top two? | All in packed input? |
-| --- | --- | --- |
-| Boat hire | No, permit third | Yes |
-| Locker fee | Yes, fee second | No, only café hours fit |
-| Key return | Yes | Yes |
+[Design and optimize a retrieval pipeline](docs/optimization.md) · [System map](docs/map.md) · [Build a local trial](docs/optimization.md#build-a-local-trial)
 
-Read the [rank and packing diagram](docs/field-guide.md#two-ways-to-lose-evidence), then [test 114 and 115 bytes](docs/field-guide.md#try-the-case). Reverting the simulated reranker under the original limit gives `REPAIR VERIFIED` and exit 0. The [separate packing exercise](docs/field-guide.md#inspect-the-packed-bytes) changes how passages are selected and counts ID labels in its budget.
-
-Read the verdict and exit together. Missing observations or invalid inputs can return INCONCLUSIVE (2). An import failure can also exit 1.
+For practice, [compare two rankings](docs/exercises/first-run.md), [try a second search](docs/exercises/ferry.md) or [check the recorded wording](docs/exercises/museum.md).
 
 [Install](docs/usage.md#install-from-source) · [HTML, JSON and CSV reports](docs/field-guide.md#find-the-missing-page) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 ## Project status
 
-Developer preview 0.1.0a8 · [MIT license](LICENSE). Use the CLI with trusted synthetic data. Report a problem with a small invented example in [Issues](https://github.com/arizen-dev/retrieval-replay/issues). [Report security issues privately](SECURITY.md). Support is best effort.
+Developer preview 0.1.0a9 · [MIT license](LICENSE). Use the CLI with trusted synthetic data. Report a problem with a small invented example in [Issues](https://github.com/arizen-dev/retrieval-replay/issues). [Report security issues privately](SECURITY.md). Support is best effort.

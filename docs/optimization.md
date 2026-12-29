@@ -52,47 +52,17 @@ Once you have a useful change, remove it once. If the gain survives removal, loo
 
 ## Build a local trial
 
-A ferry passenger asks for a **cycle ticket**. They need the price and the booking rule for a bicycle. A second passenger needs the gate closing time. The [three short pages](../examples/ferry.json) are the whole collection for this exercise.
-
-Read the pages first. Which ones would a literal word search find? Compare it with a search that also looks up *bicycle* for *cycle*. Keep the first two hits. Require complete evidence on both questions and allow three searches per route across the batch. **Would you spend the third search?** Predict what happens at a limit of two.
-
-From a clean source checkout on Linux with Python 3.12, run the [trial](../examples/trial.py) offline. Use a fresh output name each time. If the trial fails, stop before replaying a file.
-
-```sh
-work=$(mktemp -d)
-export PYTHONPATH=src
-python3 -B examples/trial.py examples/ferry.json "$work/pair.json" --max-calls 3 --min-complete 2
-python3 -B -m retrieval_replay replay "$work/pair.json" --plain
-python3 -B examples/trial.py examples/ferry.json "$work/tight.json" --max-calls 2 --min-complete 2
-python3 -B examples/trial.py examples/ferry.json "$work/relaxed.json" --max-calls 2 --min-complete 1
-```
-
-<details>
-<summary>Check the page IDs, then apply the two limits</summary>
-
-The baseline finds `fare` for *ticket*. Expansion adds `bike` for *bicycle*. Both routes find `gate` in one search. The baseline uses two calls and completes one question. Expansion uses three calls and completes both.
-
-| Call limit per route | Minimum complete | Decision | Reason |
-|---:|---:|---|---|
-| 3 | 2 | TRIAL expanded | The extra call recovers the booking rule. |
-| 2 | 2 | HOLD | One route misses the rule. The other costs an extra call. |
-| 2 | 1 | KEEP baseline | Only the baseline meets both limits. |
-
-All three pairs have the same rankings. Replay returns `PASS` each time because the change preserves the protected ranking evidence. The trial applies the limits separately. Keep the case, limits and trial output alongside the pair.
-
-</details>
+Use [the trial script](../examples/trial.py) to compare a word search with a second lookup for aliases. [Run the ferry exercise](exercises/ferry.md) to see how the call limit and required coverage affect the decision.
 
 ### Try your own questions
 
-Copy the ferry file and replace the pages with short texts the reader may access. Give each page a distinct ID. List the questions, each with a unique ID, its text and the page IDs required together. Set `k` large enough for each required set. Add a one-word alias in lowercase for a phrase people express differently, or use `{}` as a control. Choose limits before inspecting results.
+Copy [the example file](../examples/ferry.json) and replace the pages with short texts the reader may access. Give each page a distinct ID. List the questions, each with a unique ID, its text and the page IDs required together. Set `k` large enough for each required set. Add a one-word alias in lowercase for a phrase people express differently, or use `{}` as a control. Choose limits before inspecting results.
 
 The baseline counts distinct matching words. Expansion runs one more search per question if aliases add new words. It adds the scores before cutting the list to `k`. Both routes omit zero scores and break ties by page ID in ascending order. Required IDs are used only for scoring the results.
 
 - **Complete** counts questions with every declared required ID in the top `k`. It tells you nothing about unjudged pages or answer correctness.
 - **Calls** counts local searches. Both routes run even if a limit rules one out. Measure latency and cost separately.
 - **TRIAL** requires a net gain in complete questions, both limits met and no protected loss, including a lost correct first hit. Otherwise keep a qualifying baseline or hold both. A completed comparison exits 0 even on `HOLD`. Invalid input or an existing output file exits 2.
-
-As a check, add `"gate": "ticket"` to the alias map and allow four calls. The new tie puts `fare` ahead of `gate`. Both required sets still fit, but the second passenger loses a correct first hit. Replay holds the change. Remove that alias and try again with a fresh file.
 
 Before rollout, test the selected recipe on held-out questions. Check permissions, [what reached the model](field-guide.md#catch-a-loss-after-ranking) and [the answer against the source](operations.md#trace-a-fee-to-the-exact-lines). This trial captures rankings only.
 

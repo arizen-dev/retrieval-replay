@@ -6,3 +6,8 @@ build/
 .ruff_cache/
 .mypy_cache/
 *.egg-info/
+
+# Local input files from the quickstart
+/before.jsonl
+/after.jsonl
+/plan.json

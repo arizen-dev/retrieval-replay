@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "retrieval-replay"
-version = "0.1.0a8"
+version = "0.1.0a9"
 description = "Inspect and replay paired retrieval evidence"
 requires-python = ">=3.12"
 readme = "README.md"
@@ -27,6 +27,7 @@ source-include = [
     "ROADMAP.md",
     "SECURITY.md",
     "docs/*.md",
+    "docs/exercises/*.md",
     "docs/figures/overview.d2",
     "docs/figures/overview.png",
     "docs/figures/evidence.d2",
@@ -52,6 +53,7 @@ source-include = [
     "examples/window.json",
     "tests/support.py",
     "tests/test_cli.py",
+    "tests/test_diff.py",
     "tests/test_context.py",
     "tests/test_http.py",
     "tests/test_multi.py",

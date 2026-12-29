@@ -47,6 +47,14 @@ Expect `PASS` and 2/2. If the backend is missing, verify your uv version. The lo
 - Supply 1–100 questions, each with a unique ID and 1–4096 printable characters of text. IDs and stage names match `[A-Za-z0-9_][A-Za-z0-9_./:@+-]{0,127}`. Lists of IDs cannot contain duplicates.
 - `k` limits final hits to 1–100, default 5. The decision always checks whether a previously valid first result becomes invalid. Set `protect_k` (integer from 1 to `k`, default 1) to the application’s context depth. For alternatives, losing the last acceptable ID from this window also blocks the change. See [six observed hits and five consumed](../examples/window.json).
 
+## Compare JSONL captures
+
+Run `retrieval-replay diff before.jsonl after.jsonl --plan plan.json` in the directory containing your files. [Try a complete local comparison](../README.md#first-offline-run). Use `--plain` for the independent checklist or `--export NEW_FILE` for a replayable pair. Exports include the plan and question text.
+
+Each file may contain up to 4 MiB. Write one UTF-8 JSON object per line, with exactly one row for every planned question in each file. Order can differ. The required fields are `id` and `hits`. Optional `context_ids` and `stages` follow the [response format](#capture-and-review). Omit passage text. Blank lines, duplicate fields or question IDs, extra fields and unexpected or missing questions are invalid.
+
+Use `"hits": null` for an unobserved ranking and `"hits": []` for an observed empty result. Record `context_ids` only for questions with `require_context`. Missing required observations give INCONCLUSIVE unless another valid observation exposes an out-of-scope source, which gives HOLD. Use the same [replay and repair checks](#read-the-result) as for JSON pairs.
+
 ## Start without HTTP
 
 Validate a plan and see its maximum request count before connecting. For an existing system, save each side as a JSON object mapping every question ID to its response. Use the response shape below. The two sides of [the handover example](../examples/handover.json) illustrate these maps. Run from the source root with the installed environment above.

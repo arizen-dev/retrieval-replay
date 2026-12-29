@@ -8,7 +8,15 @@ from pathlib import Path
 from . import __version__
 from .checks import evaluate
 from .demo import fixture
-from .evidence import LIMIT, ScopeViolation, load, require, validate_pair, validate_plan
+from .evidence import (
+    LIMIT,
+    ScopeViolation,
+    load,
+    load_jsonl,
+    require,
+    validate_pair,
+    validate_plan,
+)
 from .http import capture
 
 
@@ -71,6 +79,7 @@ def main():
         sub.add_argument("directory", type=Path)
     for name, help_text in [
         ("demo", "run a synthetic comparison offline"),
+        ("diff", "compare two local JSONL captures against a plan"),
         (
             "pair",
             "join two recorded response maps by question ID without network access",
@@ -81,7 +90,11 @@ def main():
         ("replay", "recompute a recorded decision offline"),
     ]:
         sub = commands.add_parser(name, help=help_text)
-        if name == "demo":
+        if name == "diff":
+            sub.add_argument("before", type=Path, help="baseline JSONL")
+            sub.add_argument("after", type=Path, help="candidate JSONL")
+            sub.add_argument("--plan", type=Path, required=True, help="plan JSON")
+        elif name == "demo":
             sub.add_argument(
                 "case",
                 nargs="?",
@@ -124,7 +137,15 @@ def main():
                 f" | capture {plan['k']} | protect {plan.get('protect_k', 1)} | offline check only"
             )
             return 0
-        if args.command == "pair":
+        if args.command == "diff":
+            plan = load(args.plan)
+            validate_plan(plan)
+            pair = {
+                "plan": plan,
+                "before": load_jsonl(args.before, plan),
+                "after": load_jsonl(args.after, plan),
+            }
+        elif args.command == "pair":
             pair = {
                 "plan": load(args.file),
                 "before": load(args.before),

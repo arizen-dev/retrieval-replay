@@ -37,6 +37,30 @@ def load(path):
         return decode(f.read(LIMIT + 1))
 
 
+def load_jsonl(path, plan):
+    """Read one bounded capture and return its observations in validated plan order."""
+    rows: dict[str, dict | None] = {q["id"]: None for q in plan["questions"]}
+    remaining = LIMIT
+    with path.open("rb") as stream:
+        while raw := stream.readline(remaining + 1):
+            remaining -= len(raw)
+            require(remaining >= 0, "capture exceeds 4 MiB")
+            row = decode(raw)
+            require(
+                isinstance(row, dict)
+                and {"id", "hits"}
+                <= row.keys()
+                <= {"id", "hits", "context_ids", "stages"},
+                "expected id, hits and optional context_ids or stages",
+            )
+            key = row.pop("id")
+            require(token(key) and key in rows, "unexpected question ID")
+            require(rows[key] is None, "duplicate question ID")
+            rows[key] = row
+    require(None not in rows.values(), "missing question ID")
+    return rows
+
+
 def token(value):
     return isinstance(value, str) and TOKEN.fullmatch(value)
 

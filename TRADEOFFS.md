@@ -86,3 +86,38 @@ One local run with Python 3.12.13 and SQLite 3.50.4 measured the following wall 
 Both checks reported 5,500 OK, 3,500 GAIN and 1,000 HOLD. All 100 batches held. There were zero row or batch discrepancies and zero unresolved comparisons. Peak RSS for the whole process was 22,688 KiB. Check order alternates by batch. Replay time includes argument parsing, scope validation, console formatting and reading the output back. Timings exclude interpreter startup and cleanup. File caching, host load, SQLite version and guide edits can change the results.
 
 Keep the plain check for this fixed single-target rule if you control the inputs. Replay adds validation, scope checks and a reusable comparison format. This run measures no advantage in detecting these losses. It does not evaluate answer quality, production latency or live provider behavior.
+
+## Should a partial match trigger another search?
+
+Try a different query set on the same ten guides. Each query is the visible text of a README link. The target is its linked guide, ignoring the section. The search box opens one result. A wrong destination costs the reader a detour.
+
+**Predict first.** A headings-only search for “System map” opens the right guide, but its headings lack one of the terms. Should the application replace that result with a full-text match? Would filling every empty result justify the extra calls?
+
+The [experiment](benchmarks/expansion.py) uses a fixed rule. First search headings. If there is no hit or the winning guide’s combined headings lack any query term, search the whole guide index once. Use that result when present. Both searches use FTS5 with OR across terms, BM25 ranking and a stable source tie-break. Adopt expansion only if more destinations are correct, no correct destination is displaced and no previously nonempty response becomes empty. Keep the cheaper route on a tie.
+
+From the source root with Python 3.12 and SQLite FTS5, use a fresh directory. The script prints the measured decision and saves the direct observations. The independent checklist command exits 1 on a protected loss.
+
+```sh
+export PYTHONPATH=src
+work=$(mktemp -d)
+python3 -B benchmarks/expansion.py "$work/links"
+python3 -B -m retrieval_replay diff "$work/links/before.jsonl" "$work/links/after.jsonl" --plan "$work/links/plan.json" --plain
+```
+
+<details>
+<summary>Compare the calls and the displaced results</summary>
+
+| Route | Search calls | Correct first result | Empty | Wrong nonempty |
+| --- | ---: | ---: | ---: | ---: |
+| Headings | 30 | 10 | 7 | 13 |
+| Selective expansion | 54 | 14 | 0 | 16 |
+
+**Keep headings for this comparison.** The 24 extra calls gained six destinations and lost two. Ten nonempty first results changed. Four changes corrected a wrong match, four exchanged one wrong guide for another, and two displaced the target. Of seven empty results filled, only two were correct.
+
+Open `diff.txt` alongside `plan.json`. On `q19` (“Multi-vector, multimodal and federated retrieval”), expansion replaced `paths` with `map`. On `q26` (“System map”), it replaced `map` with `optimization`. The direct comparison and Replay both hold the change. The simple check suffices for this rule. Reconsider only if another frozen comparison improves coverage without those protected regressions.
+
+In `calls.jsonl`, `retry: null` means no second search and `[]` means an observed empty list. Both routes reuse the first search. The 54 calls include the 30 initial searches. Index construction and loading heading terms are separate setup work. These are local search counts, with no measured latency or service price.
+
+</details>
+
+**Split limits.** Before ranking, the script verifies a pinned digest of 30 ordered label and destination pairs. It keeps the first occurrence of each normalized README link label pointing to a top-level guide and excludes the 20 prior normalized queries. Normalization lowercases ASCII alphanumeric tokens and drops the fixed words in `STOP`. The ranker receives query terms and indexed text. Destination labels are used for scoring. The guides share vocabulary and links with the README. An editorial destination is one navigation judgment, and other guides may also help. This test establishes neither user preference nor answer quality.

@@ -26,6 +26,8 @@ source-include = [
     "TRADEOFFS.md",
     "benchmarks/compare.py",
     "benchmarks/decision.py",
+    "benchmarks/expansion.py",
+    "tests/test_expansion.py",
     "tests/test_decision.py",
     "tests/test_adapters.py",
     "CHANGELOG.md",

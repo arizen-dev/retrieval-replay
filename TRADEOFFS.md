@@ -123,3 +123,11 @@ In `calls.jsonl`, `retry: null` means no second search and `[]` means an observe
 </details>
 
 **Split limits.** Before ranking, the script verifies a pinned digest of 30 ordered label and destination pairs. It keeps the first occurrence of each normalized README link label pointing to a top-level guide and excludes the 20 prior normalized queries. Normalization lowercases ASCII alphanumeric tokens and drops the fixed words in `STOP`. The ranker receives query terms and indexed text. Destination labels are used for scoring. The guides share vocabulary and links with the README. An editorial destination is one navigation judgment, and other guides may also help. This test establishes neither user preference nor answer quality.
+
+## When the index lags
+
+[Run the drift comparison](LEARN.md#can-the-right-id-carry-the-wrong-evidence) before trusting a cache speedup. Two logical tenants have separate SQLite FTS5 rows for the same ten local guides. The benchmark removes an actual sentence from one authoritative in-memory copy while leaving headings, ID and indexed bytes intact. The direct check compares the owner first, then current membership and exact bytes. Failure returns no evidence. A relative ID comparison cannot establish those facts.
+
+The query-only cache makes 20 searches for 40 requests but delivers no usable West hits. Partitioning costs 40 searches here because every query is distinct within each tenant. Recheck current permissions even with a partitioned key. Prefer direct lookup when current evidence is cheap to obtain.
+
+Each phase starts with an empty cache. The timer includes top-one lookups, cache access and delivery checks. It excludes indexing, source loading, the reference run and Replay. The output is a diagnostic on shared guide text, not a latency estimate for independent customers. Both tenants and authority changes are local controls. There is no live access service, concurrent update guarantee or proof that a retrieved guide answers the question.

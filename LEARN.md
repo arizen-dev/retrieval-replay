@@ -157,3 +157,30 @@ The [20-query exercise](TRADEOFFS.md#can-a-better-score-still-block-a-change) re
 The final command measures **10,000 paired comparisons** in 100 batches of 100. It performs 20,000 local searches, repeating 20 distinct queries 500 times. Compare `rows.plain` with `rows.replay`, then check discrepancies and unresolved rows. Both should report 1,000 holds. The script exits zero on agreement. Keep the plain control for this single-target rule. Use Replay for validated imports, diagnosis and repair. [Timing boundaries and limitations](TRADEOFFS.md#what-the-extra-check-costs) explain why this run cannot estimate live service capacity or user accuracy.
 
 </details>
+
+### Can the right ID carry the wrong evidence?
+
+Two tenants use the same local guide IDs. Search uses headings, but the application delivers the guide body. Predict what a rank check will see after a body edit misses the index. Then predict the first failure if a cache keyed only by query serves the second tenant.
+
+From the source root, run the [drift benchmark](benchmarks/drift.py).
+
+```sh
+PYTHONPATH=src python3 -B benchmarks/drift.py
+```
+
+<details>
+<summary>Diagnose the first failing boundary</summary>
+
+Each line compares 20 queries for each of two tenants. The two `rank_only` entries are actual Replay diffs against the original results, one per reader. Both pass throughout. The separate delivery check sees tenant identity and current bytes.
+
+| Observation | First failure | What to check next |
+| --- | --- | --- |
+| Clean, rebuilt or partitioned | None among 36 hits. Four lookups return nothing. | Review coverage separately. |
+| Missed update | One stale hit on `east/q16` | Compare the fusion paragraph to the source and rebuild East. |
+| Shared cache | All 18 nonempty West results belong to East | Inspect the cache key. Partition by authorized scope and recheck on delivery. |
+| Withdrawn | One indexed guide has left the allowed set | Suppress it immediately. Reindexing alone cannot authorize it. |
+| Unavailable | 18 East hits lack current authority | Withhold them until the authoritative set is observable. |
+
+An empty search is observed. An unavailable source of authority leaves delivery inconclusive. An already known tenant mismatch still blocks delivery. The script prints reader and question keys plus reasons, never rejected guide bodies. [Measurement limits](TRADEOFFS.md#when-the-index-lags) explain why a faster cache may fail.
+
+</details>

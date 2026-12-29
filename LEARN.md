@@ -133,7 +133,7 @@ python3 -B -m unittest discover -s tests -p test_learn.py -v
 <details>
 <summary>Turn the evidence into a regression test</summary>
 
-The first and last runs reach both guides. With `search` excluded from the in-memory lookup, no page is reached and hop one fails. With `cross-encoders` excluded, the path reaches `search` and stops at hop two. Check the first missing edge before changing the ranker. These are local Markdown links. A direct link check suffices.
+The first and last runs reach both guides. With `search` excluded from the in-memory lookup, no page is reached and hop one fails. With `cross-encoders` excluded, the path reaches `search` and stops at hop two. Check the first missing edge before changing the ranker. After restoring `search`, rerun `hops` and check for `PASS` on the first `omit None` line because a missing first page can hide a missing `cross-encoders` page. These are local Markdown links. A direct link check suffices.
 
 [The executable checks](tests/test_learn.py) compare projections to the original ranks, preserve pool membership, require a verified rollback, distinguish absent text from clipping and assert each failing hop. When adding a case, fix the required path and expected outcome before running it. Run the tests on the same source revision as the captures. The lab scripts print several observations per run. Use the test exit for automation.
 

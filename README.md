@@ -1,8 +1,12 @@
 # Retrieval Replay
 
-Retrieval Replay pairs a guide to designing and improving RAG systems with a Python tool for testing retrieval changes. Use it to investigate missing evidence and verify a repair against the original run. On the same questions, the tool compares rankings and, when available, the source IDs recorded in the model input.
+A practical guide to designing, evaluating and improving RAG systems.
+
+Use the Python tool to find missing evidence and verify a repair against the original run. It compares rankings for the same questions and, when available, the source IDs recorded in the model input.
 
 [Design and optimize a retrieval pipeline](docs/optimization.md) if you are starting from a question and a set of sources. The [system map](docs/map.md) covers retrieval-augmented generation (RAG) from source preparation to answer evaluation. A matching ID can hide an edited passage. Check the wording and the answer separately.
+
+[Build a local trial](docs/optimization.md#build-a-local-trial) with your own pages and questions. Check whether an extra search recovers enough evidence to justify its cost.
 
 The field guide shows [how rankings change after a repair](docs/field-guide.md#inspect-and-replay) and [where a source can disappear on its way to the model](docs/field-guide.md#two-ways-to-lose-evidence). Start with the [first offline run](#first-offline-run) to try the review before seeing the results.
 

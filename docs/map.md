@@ -29,6 +29,8 @@ Retrieval Replay checks the records you or the synthetic lab supply. Its command
 
 ## Learn by running
 
+[Compare two searches on your own questions](optimization.md#build-a-local-trial). Change the call limit and see which route still qualifies.
+
 If you already know how a score can stay the same while one question loses its first result, go straight to [the pool notice](chunking.md#locate-the-loss-before-changing-the-split). Otherwise try the [first run](../README.md#first-offline-run). If you’re investigating a missing exception and the ranks look right, [inspect the recorded input](field-guide.md#catch-a-loss-after-ranking).
 
 Before each reveal, write the one observation that would change your diagnosis.

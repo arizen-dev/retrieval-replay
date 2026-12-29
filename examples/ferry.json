@@ -1,0 +1,13 @@
+{
+  "pages": {
+    "bike": "Bicycle spaces must be booked.",
+    "fare": "A ticket costs four euros.",
+    "gate": "The gate closes ten minutes before sailing."
+  },
+  "aliases": {"cycle": "bicycle"},
+  "k": 2,
+  "questions": [
+    {"id": "trip", "text": "Cycle ticket", "required": ["bike", "fare"]},
+    {"id": "close", "text": "Gate", "required": ["gate"]}
+  ]
+}

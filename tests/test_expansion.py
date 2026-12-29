@@ -20,6 +20,13 @@ class Expansion(CliCase):
             timeout=10,
         )
         report = json.loads(result.stdout)
+        matrix = report["matrix"]
+        self.assertEqual(
+            [matrix[r]["cost"] for r in ("cheap", "empty_only", "selective")],
+            [360, 397, 374],
+        )
+        self.assertEqual(matrix["empty_only"]["wrong_break_even"], "63/5")
+        self.assertEqual(matrix["selective"]["wrong_break_even"], "46/3")
         plan = json.loads((root / "plan.json").read_text())
 
         def rows(file):
@@ -73,3 +80,49 @@ class Expansion(CliCase):
         )
         for key in losses:
             self.assertIn(f"{key} lost first result", output)
+
+    def test_predeclared_prices_and_tie(self):
+        script = Path(__file__).resolve().parents[1] / "benchmarks/expansion.py"
+        for wrong, choice in ((13, "empty_only"), (14, "cheap"), (15, "cheap")):
+            root = self.root / str(wrong)
+            result = subprocess.run(
+                [sys.executable, "-B", script, root, "--costs", str(wrong), "10", "0"],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            report = json.loads(result.stdout)
+            self.assertEqual(
+                report["costs"], json.loads((root / "costs.json").read_text())
+            )
+            self.assertEqual(report["choice"], choice)
+            row = report["matrix"]["empty_only"]
+            self.assertEqual(
+                (row["calls"], row["wrong"], row["blank"], row["correct"]),
+                (37, 18, 0, 12),
+            )
+            self.assertEqual(row["wrong_break_even"], "14")
+            self.assertEqual(row["saving"], 70 - 5 * wrong)
+            self.assertEqual(report["matrix"]["selective"]["losses"], 2)
+
+    def test_negative_cost_stops_before_capture(self):
+        script = Path(__file__).resolve().parents[1] / "benchmarks/expansion.py"
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                script,
+                self.root / "bad",
+                "--costs",
+                "1",
+                "1",
+                "-1",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse((self.root / "bad").exists())

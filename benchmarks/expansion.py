@@ -1,4 +1,4 @@
-"""One predeclared expansion policy on the README navigation split."""
+"""Predeclared expansion policies on the README navigation split."""
 
 import argparse
 import hashlib
@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 from contextlib import closing, redirect_stdout
+from fractions import Fraction
 from pathlib import Path
 
 from compare import TARGETS, index_guides, search
@@ -50,9 +51,58 @@ def retrieve(db, headings, query):
     return first, search(db, query, False, limit=1)
 
 
-def run(root):
+def score(links, observations, costs):
+    """One observed search can serve several policies. Charge each route separately."""
+    wrong, blank, lookup = costs
+    table = {}
+    for route in ("cheap", "empty_only", "selective"):
+        calls = misses = blanks = losses = 0
+        for (_, target), (first, retry) in zip(links, observations, strict=True):
+            expand = (route == "empty_only" and not first) or (
+                route == "selective" and retry is not None
+            )
+            if expand and retry is None:
+                raise ValueError("missing retry observation")
+            calls += 1 + expand
+            hits = (retry or first) if expand else first
+            blanks += not hits
+            misses += bool(hits) and hits != [target]
+            losses += first == [target] and hits != first
+        table[route] = {
+            "calls": calls,
+            "blank": blanks,
+            "wrong": misses,
+            "correct": len(links) - blanks - misses,
+            "losses": losses,
+            "cost": misses * wrong + blanks * blank + calls * lookup,
+        }
+    base = table["cheap"]
+    for row in table.values():
+        extra = row["wrong"] - base["wrong"]
+        saved = (base["blank"] - row["blank"]) * blank - (
+            row["calls"] - base["calls"]
+        ) * lookup
+        row["saving"] = base["cost"] - row["cost"]
+        row["wrong_break_even"] = str(Fraction(saved, extra)) if extra else None
+        row["cheaper_when_wrong"] = (
+            "below" if extra > 0 else "above" if extra < 0 else "independent"
+        )
+    eligible = [name for name, row in table.items() if not row["losses"]]
+    return table, min(eligible, key=lambda name: table[name]["cost"])
+
+
+def run(root, costs=(20, 10, 1)):
     links = split()
     root.mkdir(mode=0o700)
+    declaration = {
+        "split": SPLIT,
+        "policies": ["cheap", "empty_only", "selective"],
+        "correct": 0,
+        "wrong": costs[0],
+        "blank": costs[1],
+        "lookup": costs[2],
+    }
+    (root / "costs.json").write_text(json.dumps(declaration, indent=2))
     with closing(sqlite3.connect(":memory:")) as db:
         index_guides(db)
         headings = {
@@ -136,6 +186,7 @@ def run(root):
     (root / "diff.txt").write_text(output.getvalue())
     if code != int(bool(counts["loss"] or counts["new_empty"])):
         raise RuntimeError("inspect diff.txt for an unexpected comparison")
+    table, choice = score(links, observations, costs)
     n = len(links)
     print(
         json.dumps(
@@ -147,9 +198,9 @@ def run(root):
                 "selective_correct": after_total,
                 **counts,
                 "diff": "HOLD" if code else "PASS",
-                "choice": "selective"
-                if not code and after_total > before_total
-                else "cheap",
+                "costs": declaration,
+                "matrix": table,
+                "choice": choice,
             }
         )
     )
@@ -158,4 +209,15 @@ def run(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    run(parser.parse_args().directory)
+    parser.add_argument(
+        "--costs",
+        nargs=3,
+        type=int,
+        default=(20, 10, 1),
+        metavar=("WRONG", "BLANK", "LOOKUP"),
+        help="nonnegative integer units, default 20 10 1",
+    )
+    args = parser.parse_args()
+    if min(args.costs) < 0:
+        parser.error("costs must be nonnegative")
+    run(args.directory, args.costs)

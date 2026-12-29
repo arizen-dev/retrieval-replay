@@ -93,14 +93,14 @@ Try a different query set on the same ten guides. Each query is the visible text
 
 **Predict first.** A headings-only search for “System map” opens the right guide, but its headings lack one of the terms. Should the application replace that result with a full-text match? Would filling every empty result justify the extra calls?
 
-The [experiment](benchmarks/expansion.py) uses a fixed rule. First search headings. If there is no hit or the winning guide’s combined headings lack any query term, search the whole guide index once. Use that result when present. Both searches use FTS5 with OR across terms, BM25 ranking and a stable source tie-break. Adopt expansion only if more destinations are correct, no correct destination is displaced and no previously nonempty response becomes empty. Keep the cheaper route on a tie.
+The [experiment](benchmarks/expansion.py) uses a fixed rule. First search headings. If there is no hit or the winning guide’s combined headings lack any query term, search the whole guide index once. Use that result when present. Both searches use FTS5 with OR across terms, BM25 ranking and a stable source tie-break. Compare this with a third policy that retries only empty results. Keep nonempty hits if a retry returns nothing. Exclude routes that lose a correct destination, then minimize declared cost. On ties prefer headings, then empty-only.
 
 From the source root with Python 3.12 and SQLite FTS5, use a fresh directory. The script prints the measured decision and saves the direct observations. The independent checklist command exits 1 on a protected loss.
 
 ```sh
 export PYTHONPATH=src
 work=$(mktemp -d)
-python3 -B benchmarks/expansion.py "$work/links"
+python3 -B benchmarks/expansion.py "$work/links" --costs 20 10 1
 python3 -B -m retrieval_replay diff "$work/links/before.jsonl" "$work/links/after.jsonl" --plan "$work/links/plan.json" --plain
 ```
 
@@ -116,7 +116,17 @@ python3 -B -m retrieval_replay diff "$work/links/before.jsonl" "$work/links/afte
 
 Open `diff.txt` alongside `plan.json`. On `q19` (“Multi-vector, multimodal and federated retrieval”), expansion replaced `paths` with `map`. On `q26` (“System map”), it replaced `map` with `optimization`. The direct comparison and Replay both hold the change. The simple check suffices for this rule. Reconsider only if another frozen comparison improves coverage without those protected regressions.
 
-**What if you retried only empty searches?** Keep every nonempty first result in `before.jsonl`. For the seven empty rows, look up the same question IDs in `after.jsonl`. Replaying those saved results gives 12 correct destinations in 37 calls, with no protected loss. Five unanswered questions now point to the wrong guide. This alternative came from inspecting the results. Before trying it on fresh questions, decide when a wrong suggestion costs more than showing no result.
+**Set prices before running.** The three nonnegative integers price a wrong destination, a blank and each lookup, including the first. Correct destinations have no penalty. Before opening the index the producer saves the prices, policies and split digest in `costs.json`. These default units illustrate a preference, not observed customer costs. A retry already run for selective expansion also supplies the empty-only route. Each route pays only for the lookups it would dispatch.
+
+| Route | Wrong | Blank | Calls | Total at 20, 10, 1 | Wrong cost at break-even against headings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Headings | 13 | 7 | 30 | 360 | — |
+| Empty-only | 18 | 0 | 37 | 397 | 63/5 |
+| Selective | 16 | 0 | 54 | 374 | 46/3 |
+
+Empty-only gains two correct destinations. Its saving is seven blank penalties minus five extra wrong penalties and seven extra lookup costs. With a free lookup, equality occurs at **1.4 times the blank penalty**. At the example lookup price, a wrong result below 12.6 units favors empty-only. Selective loses two protected targets even when cheaper. The `diff` field still compares selective against headings. The `choice` field considers all eligible policies.
+
+The matrix reports exact fractions in the same units as the inputs. A null threshold means equal wrong counts. Compare savings directly in that case. These 30 destinations were already known when empty-only was proposed. Recording costs before lookup makes the replay reproducible. It cannot turn these questions into fresh validation. Freeze the policy and prices independently before drawing new questions.
 
 In `calls.jsonl`, `retry: null` means no second search and `[]` means an observed empty list. Both routes reuse the first search. The 54 calls include the 30 initial searches. Index construction and loading heading terms are separate setup work. These are local search counts, with no measured latency or service price.
 

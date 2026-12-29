@@ -210,6 +210,6 @@ python3 -B examples/turns.py replay "$d"
 | Before indexing | As of 2026-06-01 the retired edition expires that day. Its body and the unapproved body stay unopened. |
 | Turn 1 | The East permit selects one passage. One of two slots is enough. |
 | Turn 2 in the HTML | Both sides put `fee` first. The second ID changes from `notice` to `notice-v2`. Two topic matches give `top_score=1`, `mean_top3=1`, `slot_utilization=2/2` and `fallback_penalty=0` on both sides. |
-| Turn 2 in the separate gate | The [edition table](examples/turns.py) gives 17 for the primary fee and 26 for the replacement notice. The rank check passes. The conversation check holds. Reconcile the editions before answering. |
+| Turn 2 in the separate gate | The [edition table](src/retrieval_replay/garage.py) gives 17 for the primary fee and 26 for the replacement notice. Both detailed diff and HTML show **Rank protection PASS** and **Typed evidence HOLD**. The second turn records `conflicting_passages=true`. The diff exits 0 for rank protection. The independent replay exits 1. Reconcile the editions before answering. |
 
 The clean control passes both checks. Drift switches the follow-up to West and both checks hold. Missing context gives exit 2. Run `replay` on the saved directory to inspect the recorded selections without repeating retrieval. This exercise compares one structured fee per edition. It cannot infer contradictions in free text or establish a real policy’s legal validity. [Read the signal contract](ARCHITECTURE.md#retrieval-signals).

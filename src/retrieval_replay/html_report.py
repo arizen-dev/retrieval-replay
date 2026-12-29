@@ -131,6 +131,24 @@ def render(report: dict) -> str:
     """Return one offline HTML document. All supplied evidence is plain text."""
     verdict = report["verdict"]
     tone, action = _ACTIONS[verdict]
+    heading = "Release decision"
+    title = verdict
+    typed_banner = ""
+    if "typed" in report:
+        heading = "Rank protection"
+        status, reason = report["typed"]
+        title = f"Rank protection {verdict} · Typed evidence {status}"
+        typed_tone = _ACTIONS[status][0]
+        if status != "PASS":
+            action = (
+                "Reconcile the selected editions before answering."
+                if status == "HOLD"
+                else "Obtain the missing or inconsistent turn evidence."
+            )
+        typed_banner = (
+            f'<div class="coverage {typed_tone}"><h2 class="status">Typed evidence {escape(status)}</h2>'
+            f"<p>{escape(reason)}</p><p>Fixed garage claims only. Rank protection determines the exit code.</p></div>"
+        )
     rows = report["rows"]
     cases = "".join(_case(row, i) for i, row in enumerate(rows, 1))
     style_hash = b64encode(sha256(_CSS.encode()).digest()).decode("ascii")
@@ -140,7 +158,7 @@ def render(report: dict) -> str:
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-{style_hash}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(verdict)} · Retrieval Replay evidence report</title>
+<title>{escape(title)} · Retrieval Replay evidence report</title>
 <style>{_CSS}</style>
 </head>
 <body>
@@ -148,9 +166,9 @@ def render(report: dict) -> str:
 <header><span class="brand">Retrieval Replay</span><small>Retrieval evidence · Offline report</small></header>
 <section class="decision {tone}" aria-labelledby="decision">
   <div class="lead">
-    <div><p class="label">Release decision</p><h1 id="decision">{escape(verdict)}</h1></div>
+    <div><p class="label">{heading}</p><h1 id="decision">{escape(verdict)}</h1></div>
     <p class="next"><strong>Next action</strong>{escape(action)}</p>
-  </div>
+  </div>{typed_banner}
   <div class="coverage">
     <h2>Ranked window coverage</h2>
     <p>{_value(report["summary"])}</p>

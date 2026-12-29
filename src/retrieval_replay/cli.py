@@ -17,6 +17,7 @@ from .evidence import (
     validate_pair,
     validate_plan,
 )
+from .garage import typed_result
 from .http import capture
 
 
@@ -200,6 +201,12 @@ def main(argv=None):
                         f"{key} {side} | " + signals(pair[side][key], pair["plan"]["k"])
                     )
             lines = diagnostics + lines
+            typed = typed_result(pair)
+            if typed:
+                rank = ("PASS", "HOLD", "INCONCLUSIVE")[code]
+                lines.append(
+                    f"Rank protection {rank} | Typed evidence {typed[0]} | {typed[1]}"
+                )
         if args.command == "diff" and args.html:
             from .html_report import render
             from .report import build

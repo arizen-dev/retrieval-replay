@@ -5,22 +5,9 @@ import json
 from datetime import date
 from pathlib import Path
 
+from retrieval_replay.garage import PASSAGES, TURNS, conflict, gate
+
 DAY = date(2026, 6, 1)
-# Independent task contract. Both sites are readable. The follow-up refers to East.
-TURNS = (
-    ("t1", "Which garage handles the East permit?", "permit"),
-    ("t2", "What is its fee?", "fee"),
-)
-# ID -> site, topic, answer. Two editions of the notice are tested separately.
-PASSAGES = {
-    "permit": ("east", "permit", "East"),
-    "fee": ("east", "fee", "17"),
-    "notice": ("east", "fee", "17"),
-    "notice-v2": ("east", "fee", "26"),
-    "west": ("west", "fee", "26"),
-    "retired": ("east", "fee", "13"),
-    "denied": ("east", "fee", "12"),
-}
 
 
 def preindex(records, read, day):
@@ -65,47 +52,19 @@ def capture(case):
             key=lambda item: item[0],
         )
         hits = [doc for doc, _ in final]
+        sent = None if case == "missing" and key == "t2" else hits
         rows.append(
             {
                 "id": key,
                 "hits": hits,
-                "context_ids": None if case == "missing" and key == "t2" else hits,
+                "context_ids": sent,
+                "conflicting_passages": conflict(sent),
                 "stages": {"final": final},
                 "score_scale": "topic-match-v1",
                 "fallback_penalty": 0,
             }
         )
     return rows, sorted(index)
-
-
-def gate(rows):
-    """Independent check of the actual selected passages for this fixed conversation."""
-    if any(type(r) is not dict for r in rows) or [r.get("id") for r in rows] != [
-        q[0] for q in TURNS
-    ]:
-        return 2, "missing or reordered turn"
-    incomplete = False
-    for row, (key, _, required) in zip(rows, TURNS, strict=True):
-        sent = row.get("context_ids")
-        if sent is None:
-            incomplete = True
-            continue
-        if not isinstance(sent, list) or any(
-            type(i) is not str or i not in PASSAGES for i in sent
-        ):
-            return 2, f"{key} unknown passage"
-        if set(sent).intersection({"retired", "denied"}):
-            return 1, f"{key} ineligible passage"
-        site, topic, expected = PASSAGES[required]
-        if any(PASSAGES[i][:2] != (site, topic) for i in sent):
-            observed = sorted({"/".join(PASSAGES[i][:2]) for i in sent})
-            return 1, f"{key} scope drift from {site}/{topic} to {', '.join(observed)}"
-        values = {PASSAGES[i][2] for i in sent}
-        if len(values) > 1:
-            return 1, f"{key} conflicting {topic} values " + ", ".join(sorted(values))
-        if values != {expected}:
-            return 1, f"{key} missing required answer"
-    return (2, "context unobserved") if incomplete else (0, "both turns supported")
 
 
 def generate(root, case):
@@ -124,7 +83,15 @@ def generate(root, case):
         for key, text, doc in TURNS
     ]
     (root / "plan.json").write_text(
-        json.dumps({"k": 2, "allowed": allowed, "questions": questions}, indent=2)
+        json.dumps(
+            {
+                "k": 2,
+                "allowed": allowed,
+                "questions": questions,
+                "typed_evidence": "garage-fees-v1",
+            },
+            indent=2,
+        )
     )
 
 

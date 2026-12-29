@@ -1,5 +1,6 @@
 """Cross-check the diagnostic and the separate fixed-conversation gate."""
 
+import json
 import runpy
 import subprocess
 import sys
@@ -53,9 +54,61 @@ class Turns(CliCase):
                 note = "top_score=1 mean_top3=1 slot_utilization=2/2 fallback_penalty=0"
                 self.assertEqual(out.count(note), 2)
                 self.assertEqual(page.read_text().count(note), 2)
+            verdicts = ("PASS", "HOLD", "INCONCLUSIVE")
+            marker = {
+                "clean": "false",
+                "drift": "false",
+                "conflict": "true",
+                "missing": "unavailable",
+            }[case]
+            for view in (out, page.read_text()):
+                self.assertIn(f"Rank protection {verdicts[rank]}", view)
+                self.assertIn(f"Typed evidence {verdicts[gate]}", view)
+                self.assertIn(f"conflicting_passages={marker}", view)
+                self.assertIn(reason, view)
             if case == "conflict":
                 self.assertIn("notice-v2", page.read_text())
             self.assertNotIn("retired", page.read_text())
+
+    def test_stale_marker_does_not_clear_conflicting_editions(self):
+        root = self.generate("conflict", 1, "17, 26")
+        after = root / "after.jsonl"
+        rows = [json.loads(line) for line in after.read_text().splitlines()]
+        rows[1]["conflicting_passages"] = False
+        after.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        page = root / "stale.html"
+        out = self.run_cli(
+            0,
+            "Rank protection PASS",
+            "diff",
+            root / "before.jsonl",
+            after,
+            "--plan",
+            root / "plan.json",
+            "--html",
+            page,
+        )
+        for view in (out, page.read_text()):
+            self.assertIn("Typed evidence HOLD", view)
+            self.assertIn("17, 26", view)
+            self.assertIn("flag disagrees", view)
+        self.assertEqual(lab["gate"](rows)[0], 1)
+
+    def test_absent_and_malformed_flags(self):
+        root = self.generate("clean", 0, "both turns supported")
+        after = root / "after.jsonl"
+        rows = [json.loads(line) for line in after.read_text().splitlines()]
+        del rows[1]["conflicting_passages"]
+        args = ("diff", root / "before.jsonl", after, "--plan", root / "plan.json")
+        after.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        out = self.run_cli(0, "Typed evidence INCONCLUSIVE", *args)
+        self.assertIn("conflicting_passages=unavailable", out)
+        for value in (0, 1, "false", []):
+            rows[1]["conflicting_passages"] = value
+            after.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            page = root / "malformed.html"
+            self.run_cli(2, "invalid conflicting_passages flag", *args, "--html", page)
+            self.assertFalse(page.exists())
 
     def test_preindex_exclusive_day_and_approval_before_read(self):
         future = "2026-06-02"

@@ -8,6 +8,7 @@ from io import StringIO
 from . import __version__
 from .checks import context_gap, context_label, evaluate, rank, signals
 from .evidence import SIDES, require
+from .garage import typed_result
 from .html_report import render
 
 
@@ -210,6 +211,7 @@ def build(pair):
         summary += f" · Declared evidence budget {plan['context_budget_bytes']} bytes"
     return {
         "schema": "vela.report.v1",
+        **({"typed": typed} if (typed := typed_result(pair)) else {}),
         "version": __version__,
         "verdict": ("PASS", "HOLD", "INCONCLUSIVE")[code],
         "digest": sha256(canonical(pair)).hexdigest(),

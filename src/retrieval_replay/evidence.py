@@ -59,6 +59,7 @@ def load_jsonl(path, plan, format_name="native"):
                         "stages",
                         "score_scale",
                         "fallback_penalty",
+                        "conflicting_passages",
                     },
                     "expected id, hits and optional context_ids or stages",
                 )
@@ -91,6 +92,11 @@ def validate_plan(plan):
     require(isinstance(plan, dict), "expected plan object")
     plan.setdefault("k", 5)
     keys = {"questions", "allowed", "k"}
+    if "typed_evidence" in plan:
+        keys.add("typed_evidence")
+        require(
+            plan["typed_evidence"] == "garage-fees-v1", "unknown typed evidence check"
+        )
     if "protect_k" in plan:
         keys.add("protect_k")
     if "context_budget_bytes" in plan:
@@ -194,6 +200,13 @@ def observation(row, scope, k, where):
             f"{where}: score_scale requires final scores in hit order",
         )
         clean["score_scale"] = scale
+    if "conflicting_passages" in row:
+        flag = row["conflicting_passages"]
+        require(
+            flag is None or type(flag) is bool,
+            f"{where}: invalid conflicting_passages flag",
+        )
+        clean["conflicting_passages"] = flag
     if "fallback_penalty" in row:
         penalty = row["fallback_penalty"]
         require(
@@ -228,5 +241,7 @@ def validate_pair(pair):
                 "context_ids" not in row or q.get("require_context"),
                 f"{s}/{key}: context_ids needs require_context in plan",
             )
+            if "typed_evidence" in plan:
+                row.setdefault("conflicting_passages", None)
             pair[s][key] = row
     return pair

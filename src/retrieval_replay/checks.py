@@ -18,9 +18,12 @@ def signals(row, k):
         mean = f"{average(head):.6g}"
     if hits is not None:
         usage = f"{len(hits)}/{k}"
+    flag = row.get("conflicting_passages")
+    marker = "unavailable" if flag is None else str(flag).lower()
     return (
         f"scale={scale or 'unavailable'} top_score={top} mean_top3={mean} "
         f"slot_utilization={usage} fallback_penalty={row.get('fallback_penalty', 'unavailable')}"
+        + (f" conflicting_passages={marker}" if "conflicting_passages" in row else "")
     )
 
 

@@ -4,7 +4,7 @@
 
 [Compare saved results](#start-without-http) from two retrievers using the same questions and a plan that names the acceptable sources. If you also need to know which passages the app put in the model request, [record the selected sources](#verify-the-assembled-context) after the app assembles it.
 
-Use synthetic data and trusted test services. A service can log questions, forward them or incur charges. Retrieval Replay cannot control what the service does. The exported JSON includes question text, ranked and recorded context IDs, scores, stage names and the report. Keep it private.
+For offline comparisons, [sanitize local captures](../SECURITY.md) before use. For calls to a service, use synthetic data and trusted test endpoints. A service can log questions, forward them or incur charges. Retrieval Replay cannot control what the service does. The exported JSON includes question text, ranked and recorded context IDs, scores, stage names and the report. Keep it private.
 
 ## Install from source
 

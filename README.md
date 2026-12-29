@@ -2,7 +2,7 @@
 
 A practical guide to designing, evaluating and improving RAG systems.
 
-Compare two local search runs question by question. From the source root in a Python 3.12 virtual environment, install the CLI and point it at your captures and [plan](docs/usage.md#prepare-the-plan).
+Compare two local search runs question by question. From the source root in a Python 3.12 virtual environment, install the CLI and point it at your [sanitized local captures](SECURITY.md) and [plan](docs/usage.md#prepare-the-plan).
 
 ```sh
 pip install -e .
@@ -101,4 +101,4 @@ For practice, [compare two rankings](docs/exercises/first-run.md), [try a second
 
 ## Project status
 
-Developer preview 0.1.0a9 · [MIT license](LICENSE). Use the CLI with trusted synthetic data. Report a problem with a small invented example in [Issues](https://github.com/arizen-dev/retrieval-replay/issues). [Report security issues privately](SECURITY.md). Support is best effort.
+Developer preview 0.1.0a9 · [MIT license](LICENSE). Use synthetic inputs for service tests. Report a problem with a small invented example in [Issues](https://github.com/arizen-dev/retrieval-replay/issues). [Report security issues privately](SECURITY.md). Support is best effort.

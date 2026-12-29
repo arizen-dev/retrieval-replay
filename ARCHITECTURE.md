@@ -36,3 +36,11 @@ The reader joins by plan ID. Both checkers share validation and therefore share 
 The [decision](src/retrieval_replay/checks.py) returns PASS (0), HOLD (1) or INCONCLUSIVE (2). In otherwise valid records a forbidden hit takes precedence over missing ranks or context. Malformed files can prevent comparison altogether. An export contains the normalized pair, plan text and report. [Repair](docs/usage.md) compares against the same normalized baseline and plan. Keep original provenance separately if you need to audit the recording itself.
 
 Only local files are read by `diff`. No provider SDK, credentials or collector are required. Follow the [privacy guidance](SECURITY.md) before processing. IDs can appear on the console. Keep both captures and exports private.
+
+## Retrieval signals
+
+Native rows can name a higher-is-better `score_scale` such as `topic-match-v1` and provide `stages.final` as ordered `[id, score]` pairs matching every hit exactly. Use a new scale ID when the scoring model or its calibration changes. Compare only within the same identified scale. A candidate list, an unnamed scale or rank positions alone cannot establish final scores.
+
+The detailed CLI and HTML show the maximum final score (`top_score`), the mean of the first one to three scores in returned order (`mean_top3`), and returned IDs over plan k (`slot_utilization`). Missing ranks leave usage unavailable. Empty ranks give zero occupied slots. An optional nonnegative `fallback_penalty` records the producer’s actual deduction, including an explicit zero. Omission means unavailable. These values never set a verdict or estimate a probability. The [annotated trace](LEARN.md#annotated-trace-when-two-full-slots-disagree) uses the same scores for agreement and conflict.
+
+The component choices draw on [RAG-LCC’s evaluator](https://github.com/HarinezumIgel/RAG-LCC/blob/9d7875528c40fd8e6b57fad0424e3cd78606f456/src/Chat/ConfidenceEvaluator.py#L233-L267). Here the slots describe returned ranks. The separate approval and exclusive expiry checks are local exercise rules.

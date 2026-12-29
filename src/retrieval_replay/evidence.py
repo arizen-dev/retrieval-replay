@@ -52,7 +52,14 @@ def load_jsonl(path, plan, format_name="native"):
                     isinstance(row, dict)
                     and {"id", "hits"}
                     <= row.keys()
-                    <= {"id", "hits", "context_ids", "stages"},
+                    <= {
+                        "id",
+                        "hits",
+                        "context_ids",
+                        "stages",
+                        "score_scale",
+                        "fallback_penalty",
+                    },
                     "expected id, hits and optional context_ids or stages",
                 )
                 key = row.pop("id")
@@ -179,6 +186,21 @@ def observation(row, scope, k, where):
                 )
             check([pair[0] for pair in rows])
     clean = {"hits": hits, "stages": stages}
+    if "score_scale" in row:
+        scale = row["score_scale"]
+        final = (stages or {}).get("final")
+        require(
+            token(scale) and final is not None and [doc for doc, _ in final] == hits,
+            f"{where}: score_scale requires final scores in hit order",
+        )
+        clean["score_scale"] = scale
+    if "fallback_penalty" in row:
+        penalty = row["fallback_penalty"]
+        require(
+            type(penalty) in (float, int) and math.isfinite(penalty) and penalty >= 0,
+            f"{where}: invalid fallback penalty",
+        )
+        clean["fallback_penalty"] = penalty
     if "context_ids" in row:
         context = row["context_ids"]
         if context is not None:

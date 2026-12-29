@@ -6,7 +6,7 @@ from hashlib import sha256
 from io import StringIO
 
 from . import __version__
-from .checks import context_gap, context_label, evaluate, rank
+from .checks import context_gap, context_label, evaluate, rank, signals
 from .evidence import SIDES, require
 from .html_report import render
 
@@ -149,6 +149,10 @@ def build(pair):
             )
             if q.get("require_context"):
                 detail += " · " + context_label(pair[side][key])
+            stages += (
+                " · Retrieval signals (descriptive, same scale only) · "
+                + signals(pair[side][key], plan["k"])
+            )
             row[side], row[side + "_stages"] = detail, stages
             row[side + "_covered"] = covered
             if q["valid"][side] and covered is not None:

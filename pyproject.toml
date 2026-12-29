@@ -45,6 +45,8 @@ source-include = [
     "docs/figures/overview.png",
     "docs/figures/evidence.d2",
     "docs/figures/evidence.png",
+    "examples/turns.py",
+    "tests/test_turns.py",
     "examples/trial.py",
     "examples/ferry.json",
     "tests/test_trial.py",

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from . import __version__
-from .checks import evaluate
+from .checks import evaluate, signals
 from .demo import fixture
 from .evidence import (
     LIMIT,
@@ -189,6 +189,17 @@ def main(argv=None):
         code, lines = evaluate(
             pair, args.plain, args.command in ("inspect", "diagnose")
         )
+        if not args.plain:
+            diagnostics = [
+                "Retrieval signals | descriptive only, compare within one score scale"
+            ]
+            for q in pair["plan"]["questions"]:
+                key = q["id"]
+                for side in ("before", "after"):
+                    diagnostics.append(
+                        f"{key} {side} | " + signals(pair[side][key], pair["plan"]["k"])
+                    )
+            lines = diagnostics + lines
         if args.command == "diff" and args.html:
             from .html_report import render
             from .report import build

@@ -1,7 +1,27 @@
 """Relative release decisions for alternative or jointly required evidence."""
 
+from statistics import mean as average
+
 from .evidence import SIDES
 from .plain import checklist
+
+
+def signals(row, k):
+    """Describe the returned slots only. A candidate stage cannot stand in for final scores."""
+    hits = row["hits"]
+    scale = row.get("score_scale")
+    scores = [value for _, value in row["stages"]["final"]] if scale else []
+    top = mean = usage = "unavailable"
+    if scores:
+        top = f"{max(scores):.6g}"
+        head = scores[:3]
+        mean = f"{average(head):.6g}"
+    if hits is not None:
+        usage = f"{len(hits)}/{k}"
+    return (
+        f"scale={scale or 'unavailable'} top_score={top} mean_top3={mean} "
+        f"slot_utilization={usage} fallback_penalty={row.get('fallback_penalty', 'unavailable')}"
+    )
 
 
 def rank(hits, valid):

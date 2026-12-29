@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import tempfile
 from pathlib import Path
 
 from . import __version__
@@ -214,12 +215,18 @@ def main(argv=None):
             require(not args.export, "choose --html or --export for this run")
             page = render(build(pair)).encode()
             try:
-                with open(
-                    args.html,
-                    "xb",
-                    opener=lambda name, flags: os.open(name, flags, 0o600),
-                ) as f:
-                    f.write(page)
+                # Link only after close succeeds. An existing name always wins.
+                with tempfile.TemporaryDirectory(
+                    dir=args.html.parent, prefix=".report-"
+                ) as work:
+                    staged = os.path.join(work, "data")
+                    with open(
+                        staged,
+                        "xb",
+                        opener=lambda name, flags: os.open(name, flags, 0o600),
+                    ) as stream:
+                        stream.write(page)
+                    os.link(staged, args.html)
             except OSError:
                 issue = "HTML write failed | choose a new writable file"
                 if code == 1:

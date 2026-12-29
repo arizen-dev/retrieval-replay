@@ -1,6 +1,10 @@
 """Offline checks with synthetic records in exported field layouts."""
 
 import json
+import shutil
+import subprocess
+import sys
+import unittest
 
 from support import CliCase
 
@@ -128,6 +132,39 @@ class Adapters(CliCase):
             [response("q", ["a"]), response("r", ["a"])],
             [response("q", None), response("r", ["a", "PRIVATE"])],
         )
+
+    @unittest.skipUnless(shutil.which("prlimit"), "requires prlimit")
+    def test_interrupted_report(self):
+        rows = [run("q", ["a"])]
+        self.compare(0, "PASS", "langsmith", rows, rows)
+        page = self.root / "report.html"
+        result = subprocess.run(
+            [
+                "prlimit",
+                "--fsize=512",
+                "--",
+                sys.executable,
+                "-B",
+                "-m",
+                "retrieval_replay",
+                "diff",
+                self.root / "before",
+                self.root / "after",
+                "--format",
+                "langsmith",
+                "--plan",
+                self.path,
+                "--html",
+                page,
+            ],
+            check=False,
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 2, result)
+        self.assertIn("HTML write failed", result.stdout)
+        self.assertFalse(page.exists())
 
     def test_single_file_report(self):
         for fmt, make in (("llamaindex", event), ("otlp", trace), ("langsmith", run)):

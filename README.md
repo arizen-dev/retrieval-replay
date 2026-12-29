@@ -9,6 +9,8 @@ pip install -e .
 retrieval-replay diff before.jsonl after.jsonl --plan plan.json
 ```
 
+Already have sanitized retriever exports? Add `--format otlp`, `--format langsmith` or `--format openai` to the same command. Both files need the same format and a stable question ID. [Check the accepted export fields](ARCHITECTURE.md#export-contract) before comparing. These adapters observe ranks only. See [when to use a different check and how to reproduce the 10,000-pair measurement](TRADEOFFS.md).
+
 Each capture has one UTF-8 JSON object per question. Store source IDs in rank order in `hits`. If you record which sources made it into the final model request, put those IDs in `context_ids`. For a [local example](#first-offline-run), start in a fresh directory and save these three lines as `before.jsonl`.
 
 ```jsonl

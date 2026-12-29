@@ -53,7 +53,7 @@ def repair(original, candidate):
     return code
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="retrieval-replay", description="Check paired retrieval evidence."
     )
@@ -91,6 +91,12 @@ def main():
     ]:
         sub = commands.add_parser(name, help=help_text)
         if name == "diff":
+            sub.add_argument(
+                "--format",
+                choices=("native", "otlp", "langsmith", "openai"),
+                default="native",
+                help="JSONL format for both captures (default: native)",
+            )
             sub.add_argument("before", type=Path, help="baseline JSONL")
             sub.add_argument("after", type=Path, help="candidate JSONL")
             sub.add_argument("--plan", type=Path, required=True, help="plan JSON")
@@ -124,7 +130,7 @@ def main():
             metavar="NEW_FILE",
             help="save a replayable JSON report",
         )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.command == "repair":
             return repair(args.broken, args.fixed)
@@ -142,8 +148,8 @@ def main():
             validate_plan(plan)
             pair = {
                 "plan": plan,
-                "before": load_jsonl(args.before, plan),
-                "after": load_jsonl(args.after, plan),
+                "before": load_jsonl(args.before, plan, args.format),
+                "after": load_jsonl(args.after, plan, args.format),
             }
         elif args.command == "pair":
             pair = {

@@ -37,15 +37,17 @@ def load(path):
         return decode(f.read(LIMIT + 1))
 
 
-def load_jsonl(path, plan):
+def load_jsonl(path, plan, format_name="native"):
     """Read one bounded capture and return its observations in validated plan order."""
+    from .adapters import adapt
+
     rows: dict[str, dict | None] = {q["id"]: None for q in plan["questions"]}
     remaining = LIMIT
     with path.open("rb") as stream:
         while raw := stream.readline(remaining + 1):
             remaining -= len(raw)
             require(remaining >= 0, "capture exceeds 4 MiB")
-            row = decode(raw)
+            row = adapt(decode(raw), format_name)
             require(
                 isinstance(row, dict)
                 and {"id", "hits"}

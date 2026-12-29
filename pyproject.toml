@@ -22,6 +22,10 @@ retrieval-replay = "retrieval_replay.cli:main"
 [tool.uv.build-backend]
 module-name = "retrieval_replay"
 source-include = [
+    "ARCHITECTURE.md",
+    "TRADEOFFS.md",
+    "benchmarks/compare.py",
+    "tests/test_adapters.py",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
     "ROADMAP.md",

@@ -1,0 +1,109 @@
+"""Offline checks with synthetic records in exported field layouts."""
+
+import json
+
+from support import CliCase
+
+
+def response(key, hits):
+    call = {"type": "file_search_call", "status": "completed"}
+    if hits is not None:
+        call["results"] = [{"file_id": x, "text": "PRIVATE"} for x in hits]
+    return {
+        "id": "resp_unique",
+        "object": "response",
+        "status": "completed",
+        "metadata": {"question_id": key},
+        "output": [call, {"type": "message", "content": []}],
+    }
+
+
+def run(key, hits):
+    return {
+        "run_type": "retriever",
+        "extra": {"metadata": {"question_id": key}},
+        "outputs": {"documents": [{"id": x, "page_content": "PRIVATE"} for x in hits]},
+    }
+
+
+def trace(key, hits):
+    values = {
+        "openinference.span.kind": "RETRIEVER",
+        "metadata": json.dumps({"question_id": key}),
+        "retrieval.documents.0.document.content": "PRIVATE",
+    }
+    for i, hit in reversed(list(enumerate(hits))):
+        values[f"retrieval.documents.{i}.document.id"] = hit
+    span = {
+        "attributes": [
+            {"key": k, "value": {"stringValue": v}} for k, v in values.items()
+        ]
+    }
+    return {"resourceSpans": [{"scopeSpans": [{"spans": [span]}]}]}
+
+
+class Adapters(CliCase):
+    def compare(self, code, reason, fmt, before, after, *args):
+        keys = ["q", "r"][: len(before)]
+        plan = {
+            "k": 2,
+            "allowed": {s: ["a", "b"] for s in ("before", "after")},
+            "questions": [
+                {"id": key, "text": key, "valid": {"before": ["a"], "after": ["a"]}}
+                for key in keys
+            ],
+        }
+        self.path.write_text(json.dumps(plan))
+        paths = [self.root / side for side in ("before", "after")]
+        for path, rows in zip(paths, [before, after]):
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        out = self.run_cli(
+            code, reason, "diff", *paths, "--plan", self.path, "--format", fmt, *args
+        )
+        self.assertNotIn("PRIVATE", out)
+
+    def test_order_and_projection(self):
+        for fmt, make in [("otlp", trace), ("langsmith", run), ("openai", response)]:
+            with self.subTest(fmt=fmt):
+                target = self.root / fmt
+                self.compare(
+                    1,
+                    "lost top-1",
+                    fmt,
+                    [make("q", ["a", "b"])],
+                    [make("q", ["b", "a"])],
+                    "--export",
+                    target,
+                )
+                data = target.read_text()
+                self.assertNotIn("PRIVATE", data)
+                self.assertEqual(
+                    json.loads(data)["after"]["q"], {"hits": ["b", "a"], "stages": None}
+                )
+                self.run_cli(1, "HOLD", "replay", target, "--plain")
+
+    def test_ambiguous_evidence(self):
+        multiple = response("q", ["a"])
+        multiple["output"].append(multiple["output"][0])
+        for fmt, good, bad in [
+            ("openai", response("q", ["a"]), multiple),
+            ("openai", response("q", ["a"]), response("q", ["a"]) | run("q", ["b"])),
+            ("otlp", trace("q", ["a"]), trace("q", [])),  # content without an ID
+            ("langsmith", run("q", ["a"]), run("q", ["a", "a"])),
+        ]:
+            with self.subTest(fmt=fmt):
+                self.compare(2, "INCONCLUSIVE", fmt, [good], [bad])
+
+    def test_omitted_results_vs_empty(self):
+        good = response("q", ["a"])
+        self.compare(2, "missing ranks", "openai", [good], [response("q", None)])
+        self.compare(1, "new false refusal", "openai", [good], [response("q", [])])
+
+    def test_denial_overrides_unobserved(self):
+        self.compare(
+            1,
+            "source outside allowlist",
+            "openai",
+            [response("q", ["a"]), response("r", ["a"])],
+            [response("q", None), response("r", ["a", "PRIVATE"])],
+        )

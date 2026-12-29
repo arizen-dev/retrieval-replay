@@ -1,0 +1,36 @@
+# From a retrieval export to a decision
+
+Use a plan you trust. Give each question a stable, opaque ID before collecting either run. Set `allowed` for the reader on each side and choose the protected cutoff before comparing. See [prepare the plan](docs/usage.md#prepare-the-plan). A per-run trace ID generally changes between runs and cannot join the same question.
+
+## Export contract
+
+Run one command on two sanitized local files in the same format.
+
+```sh
+retrieval-replay diff before.jsonl after.jsonl --plan plan.json --format openai --export comparison.json
+retrieval-replay replay comparison.json --plain
+```
+
+Replace `openai` with `langsmith` or `otlp` as appropriate. Omit the option for [native captures](README.md). Each UTF-8 line represents exactly one question. Every plan ID must occur once per file. Each file is limited to 4 MiB. Use 1–100 questions per plan and 1–100 hits per question at most, as set by `k`. Observed empty lists are permitted. Longer lists fail validation rather than being cut to fit.
+
+| Format | Question ID | Ordered source IDs |
+| --- | --- | --- |
+| `otlp` | `question_id` inside the JSON string in the span's `metadata` attribute | OpenInference `retrieval.documents.N.document.id` by numeric index from zero |
+| `langsmith` | `extra.metadata.question_id` | `outputs.documents[].id` in array order |
+| `openai` | `metadata.question_id` | The single file search call's `results[].file_id` in array order |
+
+Use distinct string source IDs within a list. IDs start with an ASCII letter, digit or underscore and may also contain `./:@+-` after that, up to 128 characters total. Preserve the same aliases in the plan. No filename matching, score sorting, duplicate removal or lookup by text occurs.
+
+- **OTLP JSON over OpenInference.** One `resourceSpans[]` entry containing one `scopeSpans[]` entry with one `spans[]` element. Supply span attributes as `{"key":"openinference.span.kind","value":{"stringValue":"RETRIEVER"}}` and use the same string representation for metadata and IDs. Attribute order is immaterial. Each observed document index needs an ID, including an index seen only in a content attribute. Gaps, duplicate attributes, reported dropped attributes and error status fail. With no document attributes, ranks are unknown. Use native JSONL to represent an independently confirmed empty result.
+- **LangSmith retriever run.** Supply a single `run_type` of `retriever`, no error, and `success` if status is present. The sole output field must be `documents`. Use a document's top-level ID. A run ID, nested metadata, serialized constructor or generic `output` wrapper cannot substitute.
+- **OpenAI Responses.** Supply a completed `object` of `response` without error or incomplete details. The `output` array must include exactly one completed `file_search_call`. Message and reasoning entries may accompany it. Check that the capture included `file_search_call.results`. Citations cannot reconstruct ranks. Repeated chunks of the same file need a separate capture with distinct stable chunk IDs if chunk-level rank matters.
+
+## Decision boundary
+
+[The CLI](src/retrieval_replay/cli.py) validates the plan, then [the JSONL reader](src/retrieval_replay/evidence.py) checks size and duplicate keys. [Adapters](src/retrieval_replay/adapters.py) retain just question IDs and hits. Other provider metadata and text are ignored. These are narrow projections, not full provider schema validators. Mixed provider markers, competing native rank fields and ambiguous calls fail closed.
+
+The reader joins by plan ID. Both checkers share validation and therefore share its blind spots. Missing OpenAI results or a null result list means unobserved. Explicit `[]` records zero hits. The adapters never infer final context or intermediate stages. A plan requiring context needs a separate native capture of what reached the request.
+
+The [decision](src/retrieval_replay/checks.py) returns PASS (0), HOLD (1) or INCONCLUSIVE (2). In otherwise valid records a forbidden hit takes precedence over missing ranks or context. Malformed files can prevent comparison altogether. An export contains the normalized pair, plan text and report. [Repair](docs/usage.md) compares against the same normalized baseline and plan. Keep original provenance separately if you need to audit the recording itself.
+
+Only local files are read by `diff`. No provider SDK, credentials or collector are required. Follow the [privacy guidance](SECURITY.md) before processing. IDs can appear on the console. Keep both captures and exports private.

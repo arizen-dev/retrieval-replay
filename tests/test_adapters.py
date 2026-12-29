@@ -21,6 +21,8 @@ def response(key, hits):
 def run(key, hits):
     return {
         "run_type": "retriever",
+        "status": None,
+        "end_time": "1970-01-01T00:00:02Z",
         "extra": {"metadata": {"question_id": key}},
         "outputs": {"documents": [{"id": x, "page_content": "PRIVATE"} for x in hits]},
     }
@@ -90,6 +92,7 @@ class Adapters(CliCase):
             ("openai", response("q", ["a"]), response("q", ["a"]) | run("q", ["b"])),
             ("otlp", trace("q", ["a"]), trace("q", [])),  # content without an ID
             ("langsmith", run("q", ["a"]), run("q", ["a", "a"])),
+            ("langsmith", run("q", ["a"]), dict(run("q", ["a"]), end_time=None)),
         ]:
             with self.subTest(fmt=fmt):
                 self.compare(2, "INCONCLUSIVE", fmt, [good], [bad])

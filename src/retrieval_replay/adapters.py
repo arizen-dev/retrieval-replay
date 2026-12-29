@@ -1,6 +1,7 @@
 """Project a single exported retrieval onto plan ID and observed rank order."""
 
 import re
+from datetime import datetime
 
 from .evidence import decode, require
 
@@ -46,12 +47,18 @@ def openai(row):
 
 
 def langsmith(row):
-    require(
-        row.get("run_type") == "retriever"
-        and row.get("error") is None
-        and row.get("status", "success") == "success",
-        INVALID,
-    )
+    require(row.get("run_type") == "retriever" and row.get("error") is None, INVALID)
+    status = row.get("status", "success")
+    if status is None:
+        # Run.model_dump_json includes a null status even on finished runs.
+        end = row.get("end_time")
+        require(isinstance(end, str) and "T" in end, INVALID)
+        try:
+            datetime.fromisoformat(end)
+        except ValueError:
+            raise ValueError(INVALID) from None
+    else:
+        require(status == "success", INVALID)
     outputs = obj(row.get("outputs"))
     require(outputs.keys() == {"documents"}, INVALID)
     return ranked(outputs["documents"], "id")

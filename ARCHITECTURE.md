@@ -11,7 +11,7 @@ retrieval-replay diff before.jsonl after.jsonl --plan plan.json --format openai 
 retrieval-replay replay comparison.json --plain
 ```
 
-Replace `openai` with `langsmith` or `otlp` as appropriate. Omit the option for [native captures](README.md). Each UTF-8 line represents one question or one OTLP batch of retrievals. Use `--html NEW_FILE` instead of `--export` to render a standalone diff directly. It includes question and source IDs. Protect it like the input. Every plan ID must occur once per file. Each file is limited to 4 MiB. Use 1–100 questions per plan and 1–100 hits per question at most, as set by `k`. Observed empty lists are permitted. Longer lists fail validation rather than being cut to fit.
+Replace `openai` with `langsmith` or `otlp` as appropriate. Omit the option for [native captures](README.md). Each UTF-8 line represents one question or one OTLP batch of retrievals. Use `--html NEW_FILE` instead of `--export` to render a standalone diff directly. It includes question and source IDs. Protect it like the input. If writing HTML fails, the CLI preserves a known rank HOLD (exit 1) and otherwise exits 2. Existing files stay untouched. Every plan ID must occur once per file. Each file is limited to 4 MiB. Use 1–100 questions per plan and 1–100 hits per question at most, as set by `k`. Observed empty lists are permitted. Longer lists fail validation rather than being cut to fit.
 
 | Format | Question ID | Ordered source IDs |
 | --- | --- | --- |

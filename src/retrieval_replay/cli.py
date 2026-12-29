@@ -213,10 +213,20 @@ def main(argv=None):
 
             require(not args.export, "choose --html or --export for this run")
             page = render(build(pair)).encode()
-            with open(
-                args.html, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)
-            ) as f:
-                f.write(page)
+            try:
+                with open(
+                    args.html,
+                    "xb",
+                    opener=lambda name, flags: os.open(name, flags, 0o600),
+                ) as f:
+                    f.write(page)
+            except OSError:
+                issue = "HTML write failed | choose a new writable file"
+                if code == 1:
+                    lines.insert(0, issue)
+                else:
+                    lines.append("INCONCLUSIVE | " + issue)
+                    code = 2
         if args.export:
             export(args.export, pair, code, lines)
     except ScopeViolation as exc:

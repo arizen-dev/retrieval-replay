@@ -75,6 +75,7 @@ class Adapters(CliCase):
             code, reason, "diff", *paths, "--plan", self.path, "--format", fmt, *args
         )
         self.assertNotIn("PRIVATE", out)
+        return out
 
     def test_order_and_projection(self):
         for fmt, make in [
@@ -147,15 +148,16 @@ class Adapters(CliCase):
                 self.assertNotIn("PRIVATE", page)
                 self.assertNotIn("<script", page)
                 self.assertEqual(path.stat().st_mode & 0o077, 0)
-                self.compare(
-                    2,
-                    "choose a new",
+                out = self.compare(
+                    code or 2,
+                    "HTML write failed",
                     fmt,
-                    [make("q", ["b"])],
                     [make("q", ["a"])],
+                    [make("q", hits)],
                     "--html",
                     path,
                 )
+                self.assertIn("lost top-1" if code else "INCONCLUSIVE", out)
                 self.assertEqual(page, path.read_text())
 
     def test_event_identity_and_missing_nodes(self):

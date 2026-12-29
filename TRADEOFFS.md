@@ -2,7 +2,7 @@
 
 Use Replay when a specific change might displace a required source. A held question gives you an ID to investigate even if another question improved. A PASS can include an unchanged miss. Set an absolute coverage target separately if the baseline is weak.
 
-## When to use another check
+## When NOT to use this
 
 | Decision | Better evidence |
 | --- | --- |

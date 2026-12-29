@@ -1,6 +1,6 @@
 # Find the first place a source went missing
 
-Use the Markdown files in this checkout as a search collection. You will make a release decision, read three kinds of trace, roll back a ranking change and check the words behind a citation.
+Use the Markdown files in this checkout as a search collection. You will make a release decision, read three kinds of trace, roll back a ranking change and check the words behind a citation. For a live project, start with the [input contract](ARCHITECTURE.md) and [limits](TRADEOFFS.md#when-not-to-use-this).
 
 Start in the source root on Linux with Python 3.12 and SQLite FTS5. Keep one shell open. Run lines individually without `set -e`. Several checks deliberately return **1** (HOLD) or **2** (INCONCLUSIVE). **0** means the named check passed. The [local producer](benchmarks/learn.py) writes to a new directory. No installation, model or account is required.
 

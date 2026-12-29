@@ -1,10 +1,16 @@
 """Use actual source bytes and a separate tenant with overlapping local IDs."""
 
 import sqlite3
+import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from benchmarks import drift
+ROOT = Path(__file__).resolve().parents[1]
+
+# Isolated wheel tests need the archived benchmarks, never the source package.
+with patch.object(sys, "path", [str(ROOT), *sys.path]):
+    from benchmarks import drift
 
 
 class Drift(unittest.TestCase):
@@ -14,7 +20,7 @@ class Drift(unittest.TestCase):
         self.db.execute(
             "CREATE VIRTUAL TABLE guides USING fts5(tenant UNINDEXED, source UNINDEXED, headings, body UNINDEXED)"
         )
-        body = (Path(__file__).resolve().parents[1] / "docs/search.md").read_bytes()
+        body = (ROOT / "docs/search.md").read_bytes()
         self.docs = {"search": body}
         for tenant in drift.TENANTS:
             drift.index(self.db, tenant, self.docs)

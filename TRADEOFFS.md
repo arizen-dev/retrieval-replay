@@ -14,6 +14,44 @@ Use Replay when a specific change might displace a required source. A held quest
 
 For a single invariant, a direct assertion against the captured list may suffice. Use native JSONL when you have stages or packed IDs. Provider projections discard those details. For larger studies, keep each question pair together, freeze the same policy across batches and account for every batch, including incomplete ones.
 
+## Can a better score still block a change?
+
+A search box opens one guide directly. Should it match only headings? Use **one search and one hit** per question on both sides. The [20 navigation queries and targets](benchmarks/compare.py) are fixed before ranking. Each target names the guide that should open. The ten source files are the same on both sides. Here each query counts once.
+
+**Predict before running.** The full guide mentions `vehicle bulletin` in the body of the paths guide. The headings omit those words. What happens if a change gets more questions right but loses this one? Would returning to the old search be enough? What if a different question has no record?
+
+Apply two rules independently. At least **16 of 20** questions must open the assigned guide. Protect each previously correct first result and each previously nonempty response. A known violation blocks the change. An unresolved comparison needs evidence before approval. The floor is a local exercise requirement, not a recommended service target.
+
+<details>
+<summary>Run the comparison and check your prediction</summary>
+
+From the source root with Python 3.12 and SQLite FTS5, use a new directory. The [producer](benchmarks/decision.py) runs four fresh searches per question across the original, changed and two repeat captures. It writes the plan, native JSONL and each diff transcript. Its exit status checks the experiment. Read each JSON line’s `decision` for the release call.
+
+```sh
+export PYTHONPATH=src
+work=$(mktemp -d)
+python3 -B benchmarks/decision.py "$work/search"
+cat "$work/search/changed.txt"
+```
+
+| Comparison | Correct out of 20 | Floor | Replay diff | Decision |
+| --- | ---: | --- | --- | --- |
+| Full → headings | 18 | PASS | HOLD | HOLD |
+| Full → restored full | 12 | HOLD | PASS | HOLD |
+| Headings → repeated headings | 18 | PASS | PASS | PASS |
+| Headings → repeat missing q0 | 17–18 | PASS | INCONCLUSIVE | UNKNOWN |
+| Full → headings missing q0 | 17–18 | PASS | INCONCLUSIVE | HOLD |
+
+Seven questions gained their target (`q3 q4 q5 q7 q8 q9 q16`). Eleven kept it. Only `q12` lost a correct first hit. Both `q12` and `q17` now return nothing. For `q17` (`embedding migration`), the full search opened the wrong guide. Count that as a persistent miss and a new empty response, never a second lost first hit.
+
+The repeat checks stability against a different baseline. Its PASS cannot clear the original loss. Restoring full search removes the regression but leaves eight misses. Keep the existing route while investigating. Reconsider the change when a fresh comparison against the original full search preserves its correct and nonempty results, reaches 16 and accounts for every question.
+
+The direct check reads the same files by ID. With complete records it agrees with Replay on protection. Keep that simple check for this fixed rule. Replay explains individual rank changes but does not enforce the absolute floor. Removing the first line from a fresh capture leaves `q0` unknown. Replay rejects the incomplete file. The direct check still sees the known loss on `q12` in the last comparison. Recover the missing observation and address the loss separately.
+
+For your own files, freeze the same plan and one allowed target per question before collecting ranks. Save both [native captures](README.md) at `k=1`. Join the two lists by question ID and count exact first hits over **all** planned questions. Add missing observations to the observed count for the best possible coverage. If even that misses the floor, hold. Otherwise leave a floor that depends on missing results unresolved. Check individual losses separately with `retrieval-replay diff before.jsonl after.jsonl --plan plan.json`. These ranks say nothing about final input or answer quality.
+
+</details>
+
 ## Reproduce the local comparison
 
 On Linux with Python 3.12 and SQLite FTS5, run from the source root. Add `--save NEW_DIR` to retain the 100 plans and 200 JSONL files. Otherwise the files are temporary.

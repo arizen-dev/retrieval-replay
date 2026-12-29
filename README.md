@@ -67,6 +67,8 @@ HOLD means a protected result got worse or a required check failed. Missing requ
 
 ## Choose a route
 
+- **Choosing between searches.** [Predict the decision at one result per query](TRADEOFFS.md#can-a-better-score-still-block-a-change), then run both searches on the local guides.
+
 - **Designing a retriever.** [Choose a baseline](docs/map.md#choose-a-baseline) and [decide when another stage is worth its cost](docs/map.md#when-to-add-another-stage).
 - **Investigating a regression.** [Find the symptom](docs/map.md#diagnose-a-failure) and [compare individual questions](docs/field-guide.md#same-score-different-questions).
 - **Testing your system.** Use [saved results](docs/usage.md#start-without-http) or [local endpoints](docs/usage.md#capture-and-review). [Calculate coverage](docs/field-guide.md#evaluate-a-release) and [record the release decision](docs/field-guide.md#reuse-the-worksheet).

@@ -25,6 +25,8 @@ source-include = [
     "ARCHITECTURE.md",
     "TRADEOFFS.md",
     "benchmarks/compare.py",
+    "benchmarks/decision.py",
+    "tests/test_decision.py",
     "tests/test_adapters.py",
     "CHANGELOG.md",
     "CONTRIBUTING.md",

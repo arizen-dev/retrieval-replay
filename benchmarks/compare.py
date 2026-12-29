@@ -31,32 +31,36 @@ TARGETS = {
 }
 
 
-def search(db, query, headings_only):
+def search(db, query, headings_only, limit=3):
     terms = " OR ".join(query.split())
     match = f"headings : ({terms})" if headings_only else terms
     rows = db.execute(
-        "SELECT source FROM guides WHERE guides MATCH ? ORDER BY rank, source LIMIT 3",
-        (match,),
+        "SELECT source FROM guides WHERE guides MATCH ? ORDER BY rank, source LIMIT ?",
+        (match, limit),
     )
     return [row[0] for row in rows]
 
 
-def produce(root):
+def index_guides(db):
     docs = Path(__file__).resolve().parents[1] / "docs"
+    db.execute(
+        "CREATE VIRTUAL TABLE guides USING fts5(source UNINDEXED, headings, body)"
+    )
+    for name in TARGETS:
+        lines = (docs / f"{name}.md").read_text(encoding="utf-8").splitlines()
+        headings = [line for line in lines if line.startswith("#")]
+        body = [line for line in lines if not line.startswith("#")]
+        db.execute(
+            "INSERT INTO guides VALUES(?,?,?)",
+            (name, "\n".join(headings), "\n".join(body)),
+        )
+
+
+def produce(root):
     queries = [(q, name) for name, qs in TARGETS.items() for q in qs]
     batches = []
     with closing(sqlite3.connect(":memory:")) as db:
-        db.execute(
-            "CREATE VIRTUAL TABLE guides USING fts5(source UNINDEXED, headings, body)"
-        )
-        for name in TARGETS:
-            lines = (docs / f"{name}.md").read_text(encoding="utf-8").splitlines()
-            headings = [line for line in lines if line.startswith("#")]
-            body = [line for line in lines if not line.startswith("#")]
-            db.execute(
-                "INSERT INTO guides VALUES(?,?,?)",
-                (name, "\n".join(headings), "\n".join(body)),
-            )
+        index_guides(db)
         for start in range(0, 10000, 100):
             questions = []
             captures = {"before": [], "after": []}

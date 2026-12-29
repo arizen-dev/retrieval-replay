@@ -116,6 +116,8 @@ python3 -B -m retrieval_replay diff "$work/links/before.jsonl" "$work/links/afte
 
 Open `diff.txt` alongside `plan.json`. On `q19` (“Multi-vector, multimodal and federated retrieval”), expansion replaced `paths` with `map`. On `q26` (“System map”), it replaced `map` with `optimization`. The direct comparison and Replay both hold the change. The simple check suffices for this rule. Reconsider only if another frozen comparison improves coverage without those protected regressions.
 
+**What if you retried only empty searches?** Keep every nonempty first result in `before.jsonl`. For the seven empty rows, look up the same question IDs in `after.jsonl`. Replaying those saved results gives 12 correct destinations in 37 calls, with no protected loss. Five unanswered questions now point to the wrong guide. This alternative came from inspecting the results. Before trying it on fresh questions, decide when a wrong suggestion costs more than showing no result.
+
 In `calls.jsonl`, `retry: null` means no second search and `[]` means an observed empty list. Both routes reuse the first search. The 54 calls include the 30 initial searches. Index construction and loading heading terms are separate setup work. These are local search counts, with no measured latency or service price.
 
 </details>

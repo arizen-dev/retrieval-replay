@@ -122,3 +122,69 @@ class Compare(CliCase):
             self.assertEqual(review(hits, changed), (0, "HOLD"))
             self.assertEqual(review(hits, None), (0, "UNKNOWN"))
             self.assertEqual(review(hits, approved), (0, "PASS"))
+
+    def test_ablation_slices_clusters_and_ci(self):
+        folder = self.root / "pairs"
+        self.generate(folder)
+        changed = folder / "changed.json"
+        slices = self.root / "slices.json"
+        slices.write_text(
+            json.dumps({"rank": "boat", "pack": "bike", "stable": "bike"})
+        )
+        args = ("ablate", changed, "--slices", slices, "--format", "json")
+        out = self.run_cli(1, "HOLD", *args)
+        result = json.loads(out)
+        self.assertEqual(
+            result["clusters"], {"rerank_loss": ["rank"], "context_gap": ["pack"]}
+        )
+        self.assertEqual(
+            result["slices"]["boat"]["complete"],
+            {"lexical": 1, "dense": 0, "hybrid": 1, "candidate": 0},
+        )
+        self.assertEqual(result["slices"]["boat"]["losses"], 1)
+        self.assertEqual(result["slices"]["bike"]["paired"], 2)
+        pair = json.loads(changed.read_text())
+        pair["plan"]["questions"].reverse()
+        changed.write_text(json.dumps(pair))
+        self.assertEqual(out, self.run_cli(1, "HOLD", *args))
+        self.run_cli(
+            0, "## PASS", "ablate", folder / "repaired.json", "--format", "markdown"
+        )
+        self.run_cli(2, "missing_context", "ablate", folder / "missing.json")
+        self.run_cli(2, "unpaired", "ablate", folder / "negative.json")
+        slices.write_text("{}")
+        self.assertEqual(json.loads(self.run_cli(2, "INCONCLUSIVE", *args))["exit"], 2)
+
+    def test_unpaired_stage_and_scope_fail_closed(self):
+        folder = self.root / "pairs"
+        self.generate(folder)
+        path = folder / "repaired.json"
+        args = ("ablate", path, "--format", "json")
+        pair = json.loads(path.read_text())
+        pair["after"]["rank"]["stages"]["dense"].reverse()
+        path.write_text(json.dumps(pair))
+        self.assertEqual(
+            json.loads(self.run_cli(2, "unpaired", *args))["clusters"],
+            {"unpaired": ["rank"]},
+        )
+        pair["after"]["rank"]["hits"] = ["private-id"]
+        path.write_text(json.dumps(pair))
+        out = self.run_cli(1, "HOLD", *args)
+        self.assertNotIn("private-id", out)
+        self.assertEqual(json.loads(out)["exit"], 1)
+
+    def test_gain_cannot_cancel_loss_even_with_missing_context(self):
+        folder = self.root / "pairs"
+        self.generate(folder)
+        path = folder / "changed.json"
+        pair = json.loads(path.read_text())
+        for q in pair["plan"]["questions"]:
+            if q["id"] == "pack":
+                q["valid"] = {"before": ["hours"], "after": ["hours"]}
+        del pair["after"]["rank"]["context_ids"]
+        path.write_text(json.dumps(pair))
+        result = json.loads(self.run_cli(1, "HOLD", "ablate", path, "--format", "json"))
+        self.assertEqual(result["slices"]["single"]["gains"], 1)
+        self.assertEqual(result["clusters"]["fusion_miss"], ["pack"])
+        self.assertEqual(result["clusters"]["missing_context"], ["rank"])
+        self.assertEqual(result["clusters"]["rerank_loss"], ["rank"])

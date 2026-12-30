@@ -34,6 +34,10 @@ assert path.is_relative_to(Path(sysconfig.get_path("purelib")).resolve()), path
 print("Installed CLI", path)
 PY
     run="$work/$kind-run"
+    "$bin/python" -IB examples/compare.py "$run-pairs"
+    expect 1 "$bin/retrieval-replay" ablate "$run-pairs/changed.json" --format json |
+        grep -F '"rerank_loss": ["rank"]'
+    "$bin/retrieval-replay" ablate "$run-pairs/repaired.json" --format markdown | grep -F '## PASS'
     for scenario in clean drift conflict missing recovered; do
         d="$run-$scenario"
         rank=0 typed=0

@@ -63,6 +63,16 @@ def main(argv=None):
         "--version", action="version", version=f"retrieval-replay {__version__}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    ablate = commands.add_parser(
+        "ablate", help="compare fixed-pool hybrid and reranked stages by slice"
+    )
+    ablate.add_argument(
+        "file", type=Path, help="paired capture with lexical, dense and rrf stages"
+    )
+    ablate.add_argument(
+        "--slices", type=Path, help="JSON map from every question ID to a slice"
+    )
+    ablate.add_argument("--format", choices=("json", "markdown"), default="markdown")
     dry = commands.add_parser(
         "plan", help="validate scope and preview the request budget offline"
     )
@@ -141,6 +151,10 @@ def main(argv=None):
             help="save a replayable JSON report",
         )
     args = parser.parse_args(argv)
+    if args.command == "ablate":
+        from .ablation import run
+
+        return run(args)
     try:
         if args.command == "repair":
             return repair(args.broken, args.fixed)

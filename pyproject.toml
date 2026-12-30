@@ -24,6 +24,7 @@ module-name = "retrieval_replay"
 source-include = [
     "smoke.sh",
     "TRACE.md",
+    "ABLATION.md",
     "ARCHITECTURE.md",
     "LEARN.md",
     "benchmarks/learn.py",

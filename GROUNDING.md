@@ -14,6 +14,23 @@ For your own run, freeze the manifest independently before capture. Map each que
 
 An unexpected edition or changed bytes count as possible context poisoning. A malformed chunk, observed omission, late position or wrong citation also holds (1). Missing observations or invalid input leave the check inconclusive (2). A known violation survives a separate gap in a parsed batch. PASS (0) means the supplied chunks met this contract. The check cannot authenticate the manifest, interpret prose, detect an instruction already present in an approved document or judge whether an answer follows from its citation.
 
+## When the answer needs two passages
+
+`approved` lists the sources you allow. `ground` requires just one ID per question, the one named in `required`. If you approve both the return rule and its exception but require only the rule, the rule alone can pass.
+
+Check the **same final request** twice. Run `ground` on its chunks and citation. For `replay`, take the candidate’s `context_ids` in order from those very chunks. Use [the returns plan](examples/context.json) with both IDs in `valid` on each side, `"match": "all"` and `"require_context": true`. Keep the actual ranked hits separate. If the request wasn’t captured, leave the context unobserved.
+
+Here the rule ranks first, the exception ranks second and the citation points to the approved rule. Only the final chunks change.
+
+| What reached the request | `ground` | `replay` |
+|---|---|---|
+| Rule only | PASS | HOLD · missing exception |
+| Rule and exception, both unchanged | PASS | PASS |
+| Same two IDs, one space added to the exception | HOLD · changed bytes | PASS |
+| No record of the final chunks | INCONCLUSIVE | INCONCLUSIVE |
+
+Require both checks to pass. Combining evidence from different requests can hide a missing passage.
+
 ## GitHub Actions steps
 
 After checkout and package installation, use repository-relative paths for line annotations. The first step writes both formats even for a failing comparison. Replace the synthetic example with your own sanitized files for a release check. Supply code scanning permissions only in a workflow authorized to upload results. No upload is needed to run locally.

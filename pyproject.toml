@@ -47,6 +47,7 @@ source-include = [
     "ROADMAP.md",
     "SECURITY.md",
     "docs/*.md",
+    "docs/atlas.html",
     "docs/exercises/*.md",
     "docs/figures/overview.d2",
     "docs/figures/overview.png",

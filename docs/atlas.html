@@ -211,5 +211,13 @@ window.onbeforeprint=()=>{
   for(const [e] of printed){e.hidden=false;if(e.tagName==='DETAILS')e.open=true}
 };
 window.onafterprint=()=>{for(const [e,h,o] of printed){e.hidden=h;if(e.tagName==='DETAILS')e.open=o}printed=null;arrange()};
+// Native fragment navigation can clear heading focus after the initial render.
+window.addEventListener('pageshow',()=>{
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(current && location.hash==='#'+current.id && document.activeElement===document.body){
+      current.querySelector('h2').focus({preventScroll:true});
+    }
+  }));
+});
 filter();navigate();
 </script></html>

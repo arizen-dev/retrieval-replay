@@ -63,6 +63,13 @@ def main(argv=None):
         "--version", action="version", version=f"retrieval-replay {__version__}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    ground = commands.add_parser(
+        "ground",
+        help="check ordered chunks and citation digests against a trusted manifest",
+    )
+    ground.add_argument("capture", type=Path)
+    ground.add_argument("--plan", type=Path, required=True)
+    ground.add_argument("--format", choices=("json", "sarif"), default="json")
     ablate = commands.add_parser(
         "ablate", help="compare fixed-pool hybrid and reranked stages by slice"
     )
@@ -151,6 +158,10 @@ def main(argv=None):
             help="save a replayable JSON report",
         )
     args = parser.parse_args(argv)
+    if args.command == "ground":
+        from .grounding import run
+
+        return run(args)
     if args.command == "ablate":
         from .ablation import run
 

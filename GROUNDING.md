@@ -1,0 +1,48 @@
+# Check the evidence a reader actually received
+
+Run from the extracted archive after installing the CLI. Predict what happens if a second passage changes while the required source and citation stay intact.
+
+```bash
+python -IB benchmarks/grounding.py --example sample
+retrieval-replay ground sample/capture.jsonl --plan sample/approved.json --format json
+retrieval-replay ground sample/capture.jsonl --plan sample/approved.json --format sarif
+```
+
+The example intentionally exits 1 on both checks. Line 1 is clean. Line 2 substitutes an instruction in a secondary chunk. Line 3 drops the fee from first to second. Line 4 cites a different digest. Line 5 omits a chunk body. The checks run independently, so a line may have multiple findings.
+
+For your own run, freeze the manifest independently before capture. Map each question ID to an object containing `approved` (source IDs to lowercase SHA-256 digests), one `required` ID and its one-based `max_position`. Record one JSONL object per question with `id`, ordered final `chunks` (each with `id` and `text`) and a `citation` with `id` and `sha256`. Hash the exact UTF-8 bytes of each decoded text with no normalization. Keep captures private. Both files are bounded to 4 MiB each and 5,000 questions.
+
+An unexpected edition or changed bytes count as possible context poisoning. A malformed chunk, observed omission, late position or wrong citation also holds (1). Missing observations or invalid input leave the check inconclusive (2). A known violation survives a separate gap in a parsed batch. PASS (0) means the supplied chunks met this contract. The check cannot authenticate the manifest, interpret prose, detect an instruction already present in an approved document or judge whether an answer follows from its citation.
+
+## GitHub Actions steps
+
+After checkout and package installation, use repository-relative paths for line annotations. The first step writes both formats even for a failing comparison. Replace the synthetic example with your own sanitized files for a release check. Supply code scanning permissions only in a workflow authorized to upload results. No upload is needed to run locally.
+
+```yaml
+- name: Check final context
+  shell: bash
+  run: |
+    python -IB benchmarks/grounding.py --example sample
+    args=(ground sample/capture.jsonl --plan sample/approved.json)
+    json_rc=0
+    sarif_rc=0
+    retrieval-replay "${args[@]}" --format json > findings.json || json_rc=$?
+    retrieval-replay "${args[@]}" --format sarif > findings.sarif || sarif_rc=$?
+    test "$json_rc" = "$sarif_rc" || exit 2
+    exit "$json_rc"
+- name: Retain JSON
+  if: always()
+  uses: actions/upload-artifact@v4
+  with:
+    name: context-findings
+    path: findings.json
+- name: Report locations
+  if: always()
+  uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: findings.sarif
+```
+
+## Bound the local run
+
+On Linux run `python -IB benchmarks/grounding.py`. Fifty batches of 100 distinct locker IDs repeat the five patterns. Each batch must match all expected line numbers and rules exactly. The local guard allows at most 100 ms p95 per batch (48th of 50), 10 seconds summed scan time and 128 MiB process peak RSS. Timing includes local input reads, validation and hashing. It excludes fixture generation, CLI startup and report rendering. Results depend on the machine. These budgets say nothing about retrieval or generation latency.

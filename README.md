@@ -1,5 +1,7 @@
 # Retrieval Replay
 
+[Check chunk integrity, position and citation drift in CI](GROUNDING.md).
+
 [Follow a disputed fee through two turns and a corrected edition](TRACE.md).
 [Compare hybrid and reranked results by slice in CI](ABLATION.md).
 

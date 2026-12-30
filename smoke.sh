@@ -34,6 +34,9 @@ assert path.is_relative_to(Path(sysconfig.get_path("purelib")).resolve()), path
 print("Installed CLI", path)
 PY
     run="$work/$kind-run"
+    "$bin/python" -IB benchmarks/grounding.py --example "$run-ground"
+    expect 1 "$bin/retrieval-replay" ground "$run-ground/capture.jsonl" --plan "$run-ground/approved.json" --format sarif |
+        grep -F '"ruleId": "citation-drift"' >/dev/null
     "$bin/python" -IB examples/compare.py "$run-pairs"
     expect 1 "$bin/retrieval-replay" ablate "$run-pairs/changed.json" --format json |
         grep -F '"rerank_loss": ["rank"]'

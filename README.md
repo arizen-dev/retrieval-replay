@@ -22,11 +22,11 @@ PYTHONPATH=src python3 -B -m retrieval_replay replay examples/context.json
 
 Only the rule reached the recorded request. Look for **HOLD** (exit 1) and `context missing: exception`. Check how the app selected passages before changing the search algorithm.
 
-**[Decide whether to ship][ship]** · See which questions lost evidence even when the overall score improved.
+**[Decide whether to ship][ship]** · See which questions lost evidence even when the overall score looks unchanged.
 
 [ship]: docs/field-guide.md
 
-**Follow a change.** [First offline run](#first-offline-run) · [Find a ranking loss](ABLATION.md) · [Test a repair](#run-a-change-review).
+**Follow a change.** [Compare two saved runs](#first-offline-run) (requires installed CLI) · [Find a ranking loss](ABLATION.md) · [Test a repair](#run-a-change-review).
 
 **Check the evidence.** [Inspect bytes and citations](GROUNDING.md) or [follow a disputed fee through two turns](TRACE.md).
 
@@ -45,7 +45,7 @@ For retriever exports, add `--format llamaindex`, `--format otlp`, `--format lan
 
 [When a simpler check is enough and how to repeat the 10,000-pair measurement](TRADEOFFS.md)
 
-Each capture has one UTF-8 JSON object per question. Store source IDs in rank order in `hits`. If you record which sources made it into the final model request, put those IDs in `context_ids`. See the [first offline run](#first-offline-run) for a complete example.
+Each capture has one UTF-8 JSON object per question. Store source IDs in rank order in `hits`. If you record which sources made it into the final model request, put those IDs in `context_ids`. For a complete example, see [Compare two saved runs](#first-offline-run).
 
 ## Five-minute review
 
@@ -90,7 +90,7 @@ Expect `HOLD` (exit 1) and `context missing: requirements`. All three questions 
 
 ## Ten decisions
 
-Before widening a pilot, reproduce the change on saved questions. Compare lookup and review cost per question with verified support at a fixed cutoff. Track protected losses, correct refusals and missing observations separately. Missing costs or zero qualifying results leave unit cost unknown.
+Before widening a pilot, reproduce the change on saved questions. Compare lookup and review cost per question with verified support at a fixed cutoff. Track protected losses, correct refusals and missing observations separately.
 
 ```mermaid
 mindmap

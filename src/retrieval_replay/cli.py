@@ -127,6 +127,11 @@ def main(argv=None):
                     "--" + side, required=True, metavar="http://127.0.0.1:PORT/query"
                 )
         sub.add_argument(
+            "--signals",
+            action="store_true",
+            help="show retrieval signals even for rank-only captures (ignored with --plain)",
+        )
+        sub.add_argument(
             "--plain", action="store_true", help="use the independent checklist"
         )
         sub.add_argument(
@@ -191,7 +196,17 @@ def main(argv=None):
         code, lines = evaluate(
             pair, args.plain, args.command in ("inspect", "diagnose")
         )
-        if not args.plain:
+        if not args.plain and (
+            args.signals
+            or "typed_evidence" in pair["plan"]
+            or any(
+                "score_scale" in row
+                or "fallback_penalty" in row
+                or "conflicting_passages" in row
+                for side in ("before", "after")
+                for row in pair[side].values()
+            )
+        ):
             diagnostics = [
                 "Retrieval signals | descriptive only, compare within one score scale"
             ]

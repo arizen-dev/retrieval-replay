@@ -44,6 +44,47 @@ class Diff(CliCase):
             "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
         )
 
+    def test_rank_only_signals_are_optional_and_html_keeps_detail(self):
+        self.write_rows(self.after, self.linux, self.mac)
+        page = self.root / "ranks.html"
+        compact = self.run_cli(0, "PASS", *self.args, "--html", page)
+        self.assertNotIn("Retrieval signals", compact)
+        self.assertIn("top_score=unavailable", page.read_text())
+        detail = self.run_cli(0, "Retrieval signals", *self.args, "--signals")
+        self.assertTrue(detail.endswith(compact))
+        self.assertIn("slot_utilization=2/2", detail)
+        self.assertIn("top_score=unavailable", detail)
+        plain = self.run_cli(0, "PASS", *self.args, "--plain")
+        self.assertEqual(
+            plain, self.run_cli(0, "PASS", *self.args, "--plain", "--signals")
+        )
+
+    def test_enrichment_on_either_side_including_zero(self):
+        for side, extra, expected in (
+            (
+                "before",
+                {"score_scale": "overlap", "stages": {"final": [["mac", 0]]}},
+                "top_score=0 mean_top3=0 slot_utilization=1/2 fallback_penalty=unavailable",
+            ),
+            (
+                "after",
+                {"fallback_penalty": 0},
+                "top_score=unavailable mean_top3=unavailable slot_utilization=1/2 fallback_penalty=0",
+            ),
+            ("before", {"fallback_penalty": 0.25}, "fallback_penalty=0.25"),
+            ("after", {"conflicting_passages": False}, "conflicting_passages=false"),
+        ):
+            with self.subTest(extra=extra):
+                for name, path in (("before", self.before), ("after", self.after)):
+                    self.write_rows(
+                        path, self.linux, self.mac | extra if side == name else self.mac
+                    )
+                out = self.run_cli(0, "Retrieval signals", *self.args)
+                line = next(
+                    s for s in out.splitlines() if s.startswith(f"mac {side} |")
+                )
+                self.assertIn(expected, line)
+
     def test_context_loss_export_replay_and_repair(self):
         self.write_rows(self.after, self.mac, dict(self.linux, context_ids=["index"]))
         broken, fixed = self.root / "broken.json", self.root / "fixed.json"

@@ -51,6 +51,10 @@ Expect `PASS` and 2/2. If the backend is missing, verify your uv version. The lo
 
 Run `retrieval-replay diff before.jsonl after.jsonl --plan plan.json` in the directory containing your files. [Try a complete local comparison](../README.md#first-offline-run). Use `--plain` for the independent checklist or `--export NEW_FILE` for a replayable pair. Exports include the plan and question text.
 
+Add `--signals` to see per-question slot use and score diagnostics on rank-only captures. Supplying `score_scale`, `fallback_penalty` or `conflicting_passages` on either side enables the same detail automatically. Typed garage plans also show the evidence check separately from rank protection. `--plain` keeps the independent checklist. The `--html NEW_FILE` report includes signals even when the terminal output is compact.
+
+[Final scores](../ARCHITECTURE.md#retrieval-signals) need a named scale and a matching `stages.final` list in hit order. Compare scores only within that scale. An unavailable score differs from a measured zero. A recorded fallback penalty, including zero, tells you nothing about a missing score.
+
 Each file may contain up to 4 MiB. Write one UTF-8 JSON object per line, with exactly one row for every planned question in each file. Order can differ. The required fields are `id` and `hits`. Optional `context_ids` and `stages` follow the [response format](#capture-and-review). Omit passage text. Blank lines, duplicate fields or question IDs, extra fields and unexpected or missing questions are invalid.
 
 Use `"hits": null` for an unobserved ranking and `"hits": []` for an observed empty result. Record `context_ids` only for questions with `require_context`. Missing required observations give INCONCLUSIVE unless another valid observation exposes an out-of-scope source, which gives HOLD. Use the same [replay and repair checks](#read-the-result) as for JSON pairs.

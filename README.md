@@ -2,38 +2,44 @@
 
 # Retrieval Replay
 
-**Find where a required source disappeared.**
+**Search still finds the right page. Why did the answer lose an important exception?**
 
-**All three searches still find their sources. Why hold the change?** Before and after, install, upgrade and remove have all required sources in the first two hits (3/3). Compare the three requests. What if the application never recorded the install context?
+Compare two search runs question by question. See where a required source slipped down the list or disappeared as the app built the model’s request.
 
-[Run it](#first-offline-run) · [Inspect bytes and citations](GROUNDING.md) · [Find a ranking loss](ABLATION.md) · [Test a repair](#run-a-change-review) · [Download the offline atlas](docs/atlas.html) · [Ten decisions](#ten-decisions)
+[Try it in 60 seconds](#try-it-in-60-seconds) · [Ten decisions](#ten-decisions) · [Offline atlas](docs/atlas.html)
 
-<details>
-<summary>Reveal the evidence and next step</summary>
+The examples use fictional records. The Python checks run locally. For the interactive guide, download the raw HTML file and open it in a browser.
 
-Hold the change. Only install lost requirements from its final context. Upgrade and remove kept their sources. Ask the application owner for the assembly record. If capture is missing, delivery remains unknown. Restoring the original input clears this check.
+## Try it in 60 seconds
 
-</details>
+A customer asks about returning an engraved item. The rule and its exception still rank first and second. Which one made it into the request?
 
-Ranks show what search found. Recorded context IDs show what the application says it sent. Check the bytes and citations separately before judging an answer.
+From the project root on Linux with Python 3.12, run this without installing anything.
 
-[Check chunk integrity, position and citation drift in CI](GROUNDING.md).
+```sh
+PYTHONPATH=src python3 -B -m retrieval_replay replay examples/context.json
+```
 
-[Follow a disputed fee through two turns and a corrected edition](TRACE.md).
-[Compare hybrid and reranked results by slice in CI](ABLATION.md).
+Only the rule reached the recorded request. Look for **HOLD** (exit 1) and `context missing: exception`. Check how the app selected passages before changing the search algorithm.
 
-A practical guide to designing, evaluating and improving RAG systems.
+**Follow a change.** [First offline run](#first-offline-run) · [Find a ranking loss](ABLATION.md) · [Test a repair](#run-a-change-review).
 
-[Start with a five-minute search on these files](LEARN.md). Follow the same result through trace exports, reranking, citation checks and a two-hop lookup.
+**Check the evidence.** [Inspect bytes and citations](GROUNDING.md) or [follow a disputed fee through two turns](TRACE.md).
 
-Compare two local search runs question by question. From the source root in a Python 3.12 virtual environment, install the CLI and point it at your [sanitized local captures](SECURITY.md) and [plan](docs/usage.md#prepare-the-plan).
+**Try a real search.** [Search the guides in this checkout](LEARN.md) and see what changes when you reorder the results.
+
+## Compare your own runs
+
+In a Python 3.12 virtual environment, install the CLI from the project root. Supply two [sanitized local captures](SECURITY.md) and a [plan](docs/usage.md#prepare-the-plan).
 
 ```sh
 pip install -e .
 retrieval-replay diff before.jsonl after.jsonl --plan plan.json
 ```
 
-Already have sanitized retriever exports? Add `--format llamaindex`, `--format otlp`, `--format langsmith` or `--format openai` to the same command. Use `--html diff.html` for a standalone offline comparison in a new file. Both files need the same format and a stable question ID. [Check the accepted export fields](ARCHITECTURE.md#export-contract) before comparing. These adapters observe ranks only. See [when to use a different check and how to reproduce the 10,000-pair measurement](TRADEOFFS.md).
+For retriever exports, add `--format llamaindex`, `--format otlp`, `--format langsmith` or `--format openai`. Both files need the same format and stable question IDs. These adapters capture ranks only. [Check the accepted export fields](ARCHITECTURE.md#export-contract). Add `--html diff.html` to save a standalone comparison in a new file.
+
+[When a simpler check is enough and how to repeat the 10,000-pair measurement](TRADEOFFS.md)
 
 Each capture has one UTF-8 JSON object per question. Store source IDs in rank order in `hits`. If you record which sources made it into the final model request, put those IDs in `context_ids`. For a [local example](#first-offline-run), start in a fresh directory and save these three lines as `before.jsonl`.
 
@@ -51,7 +57,7 @@ Each capture has one UTF-8 JSON object per question. Store source IDs in rank or
 
 ## First offline run
 
-A documentation team shortens the input for its package manual. The search results stay the same, but the installation prerequisites drop out of the request.
+A documentation team shortens the input for its package manual. All three questions still have the right sources in the first two hits. Which request changed?
 
 With the three lines above in `before.jsonl`, run this block on Linux to create the changed capture and plan. Use a fresh directory so the commands cannot overwrite your files. The IDs are illustrative. Keep your own captures and exports private.
 
@@ -81,7 +87,7 @@ Expect `HOLD` (exit 1) and `context missing: requirements`. All three questions 
 
 ## Ten decisions
 
-Local reproduction → supervised pilot → expansion with observed cost. Compare lookup and review cost per question with verified support at a fixed cutoff. Track protected losses, correct refusals and missing observations separately. Missing costs or zero qualifying results leave unit cost unknown. These examples establish no operating return.
+Before widening a pilot, reproduce the change on saved questions. Compare lookup and review cost per question with verified support at a fixed cutoff. Track protected losses, correct refusals and missing observations separately. Missing costs or zero qualifying results leave unit cost unknown.
 
 ```mermaid
 mindmap
@@ -124,9 +130,9 @@ mindmap
 | [R09 Evaluate by slice](#r09) | The protected first-hit loss holds the expanded route even with both questions complete. [test_trial.py](tests/test_trial.py) · [test_report.py](tests/test_report.py) | [May an aggregate gain erase a regression?](#r09) This local sample cannot establish a production threshold. |
 | [R10 Diagnose and repair](#r10) | Check missing context, bytes, citations and repair. [test_context.py](tests/test_context.py) · [test_grounding.py](tests/test_grounding.py) · [test_diff.py](tests/test_diff.py) | [Where did the required evidence disappear?](#r10) A missing observation cannot prove omission. Matching IDs cannot establish that an answer follows from the source. |
 
-If an exception disappears, Retrieval locates the loss, the agent should withhold the action and the delivery owner decides whether to reverse the release. The labs illustrate separate decisions.
+If an exception disappears, Retrieval locates the loss, the agent should withhold the action and the delivery owner decides whether to reverse the release. Each project checks its own part of that decision.
 
-Run the checks from the checkout root on Linux with Python 3.12. Select a decision to predict the result before opening its evidence.
+Each decision links to a local check and explains what its result means.
 
 ## Where the checks fit
 
@@ -195,8 +201,6 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_adapters test_drift
 
 [benchmarks/drift.py](benchmarks/drift.py) · [test_adapters.py](tests/test_adapters.py) · [test_drift.py](tests/test_drift.py)
 
-
-
 </details>
 
 **R01-2 [Decision guide / Blueprint]** Validate provenance and unseen layouts separately. Test OCR against known regions before indexing.
@@ -219,8 +223,6 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_chunks test_packing
 ```
 
 [examples/chunks.py](examples/chunks.py) · [test_chunks.py](tests/test_chunks.py) · [test_packing.py](tests/test_packing.py)
-
-
 
 ![In the comparison fixture one source falls below rank two. Another stays in the first two hits but misses the byte budget.](docs/figures/evidence.png)
 
@@ -249,8 +251,6 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_learn
 
 [benchmarks/learn.py](benchmarks/learn.py) · [test_learn.py](tests/test_learn.py)
 
-
-
 </details>
 
 **R03-2 [Decision guide / Blueprint]** Check language, corpus scale and production index choices on held queries.
@@ -273,8 +273,6 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_learn test_compare
 ```
 
 [benchmarks/learn.py](benchmarks/learn.py) · [test_learn.py](tests/test_learn.py) · [test_compare.py](tests/test_compare.py)
-
-
 
 </details>
 
@@ -324,8 +322,6 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_paths test_learn
 
 [examples/paths.py](examples/paths.py) · [test_paths.py](tests/test_paths.py) · [test_learn.py](tests/test_learn.py)
 
-
-
 </details>
 
 **R06-2 [Decision guide / Blueprint]** Start with a dated scoped join. Require an unresolved path question before introducing graph extraction or storage.
@@ -348,8 +344,6 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_turns test_drift
 ```
 
 [examples/turns.py](examples/turns.py) · [test_turns.py](tests/test_turns.py) · [test_drift.py](tests/test_drift.py)
-
-
 
 </details>
 
@@ -374,8 +368,6 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_trial test_expansion
 
 [examples/trial.py](examples/trial.py) · [test_trial.py](tests/test_trial.py) · [test_expansion.py](tests/test_expansion.py)
 
-
-
 </details>
 
 **R08-2 [Decision guide / Blueprint]** Declare call limits and costs before comparing a learned router or federating stores.
@@ -399,8 +391,6 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_trial test_report
 
 [examples/trial.py](examples/trial.py) · [test_trial.py](tests/test_trial.py) · [test_report.py](tests/test_report.py)
 
-
-
 </details>
 
 **R09-2 [Decision guide / Blueprint]** Freeze a release floor on independently judged traffic. Review paired losses and missing observations by slice.
@@ -411,7 +401,7 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_trial test_report
 
 ## R10
 
-**Where did the required evidence disappear?** Application owner · The install ranks still include requirements. What if the context observation disappears?
+**Where did the required evidence disappear?** Application owner · The installation guide still ranks alongside its prerequisites. What happens if the application stops recording the assembled request?
 
 <details>
 <summary>R10-1 [Runnable in lab] · Reveal the check</summary>
@@ -421,6 +411,8 @@ Recorded omission holds. Missing capture leaves delivery unknown. Restoring the 
 ```sh
 PYTHONPATH=src:tests python3 -B -m unittest -v test_context test_grounding test_diff
 ```
+
+Here `OK` means the tests reproduced the expected decisions, including holds. [See a hold directly](#try-it-in-60-seconds).
 
 [examples/packing.py](examples/packing.py) · [test_context.py](tests/test_context.py) · [test_grounding.py](tests/test_grounding.py) · [test_diff.py](tests/test_diff.py)
 
@@ -437,3 +429,7 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_context test_grounding test_
 **Limit.** A missing observation cannot prove omission. Matching IDs cannot establish that an answer follows from the source.
 
 [Next · R01](#r01) · [Back to ten decisions](#ten-decisions)
+
+## What this doesn't do
+
+Replay compares recorded evidence. Your application enforces access. Missing context records leave delivery unknown. Matching IDs alone cannot establish that the text was complete or the answer correct.

@@ -2,9 +2,9 @@
 
 [System map](map.md) · [First offline run](../README.md#first-offline-run) · [Diagnose a change](field-guide.md#try-the-case)
 
-[Compare saved results](#start-without-http) from two retrievers using the same questions and a plan that names the acceptable sources. If you also need to know which passages the app put in the model request, [record the selected sources](#verify-the-assembled-context) after the app assembles it.
+[Compare saved results](#start-without-http) on the same questions. A plan names the sources you accept. To check what reached the request, [record the selected sources](#verify-the-assembled-context) after the app assembles the request.
 
-For offline comparisons, [sanitize local captures](../SECURITY.md) before use. For calls to a service, use synthetic data and trusted test endpoints. A service can log questions, forward them or incur charges. Retrieval Replay cannot control what the service does. The exported JSON includes question text, ranked and recorded context IDs, scores, stage names and the report. Keep it private.
+For offline comparisons, [sanitize local captures](../SECURITY.md). When testing a retrieval service, use synthetic data and trusted test endpoints. A service may log or forward what you send and charge for calls. Keep the exported JSON private. It contains questions, ranked and recorded context IDs, scores, stage names and the report.
 
 ## Install from source
 

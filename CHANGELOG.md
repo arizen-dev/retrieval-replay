@@ -2,7 +2,7 @@
 
 ## Unreleased · v0.6 candidate
 
-Detailed comparisons now include per-question retrieval signals. See the [two-turn replay](LEARN.md#annotated-trace-when-two-full-slots-disagree) for conflicting fees and pre-index approval. Existing captures need no new fields. Use the original release to verify older byte-for-byte report bundles.
+Detailed comparisons now show retrieval signals for each question. Existing captures still work without new fields. The [two-turn replay](LEARN.md#annotated-trace-when-two-full-slots-disagree) shows how a conflicting fee can survive ranking and how to check approval before indexing. To verify an older report byte for byte, use its original release.
 
 Read LlamaIndex retrieval end events and multi-span OTLP retrieval batches. Write a standalone offline HTML comparison directly from `diff`.
 

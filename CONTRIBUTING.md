@@ -1,6 +1,6 @@
 # Contribute a regression
 
-Use invented records only. Open an issue for a reproducible problem or a pull request with a focused test. Include the preview version, Python version, command, expected result and observed exit and verdict. For sensitive defects follow [SECURITY.md](SECURITY.md).
+Can you reproduce the wrong verdict with invented records? Include the preview and Python versions, the command, what you expected and the actual verdict and exit code. An issue is enough to report it. A pull request should include a focused test. For sensitive defects follow [SECURITY.md](SECURITY.md).
 
 On Linux with Python 3.12, run from the source root. The tests use temporary files and loopback HTTP servers on ephemeral ports. They need no credentials or external services.
 

@@ -2,13 +2,13 @@
 
 [System map](map.md) · [Search and ranking](search.md) · [Measure the result](operations.md)
 
-The records you need depend on what the reader wants to know. To list every vehicle with motor M covered by a service bulletin today, a garage needs the inventory and the records that link vehicles to bulletins. To find out what to do before starting a repair, the mechanic needs the instructions in the signed bulletin.
+Which vehicles with motor M does a service bulletin cover today? The garage needs inventory records and a link from each vehicle to the bulletin. A mechanic preparing for a repair needs the instructions in the signed bulletin.
 
 The SQLite exercise follows the links between records. A high text score for the bulletin alone cannot tell you whether the vehicle list is complete.
 
 ## Follow the records first
 
-Predict whether a list of bulletin IDs alone would reveal a change in coverage. Then run the [SQLite exercise](../examples/paths.py) from the source root.
+Would the bulletin IDs alone reveal a change in coverage? Run the [SQLite exercise](../examples/paths.py) from the source root.
 
 ```sh
 python3 -ESB examples/paths.py

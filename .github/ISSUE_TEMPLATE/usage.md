@@ -3,8 +3,8 @@ name: Documentation gap
 about: Identify a step that is hard to reproduce
 ---
 
-Use synthetic examples only. Follow SECURITY.md for sensitive issues.
+Which step stopped you? Use a fictional example. For a sensitive issue, follow SECURITY.md.
 
 - Page and preview version
-- Task and first unclear step
+- What you tried and the first unclear step
 - Expected result and observed behavior

@@ -1,6 +1,6 @@
 # Compare hybrid retrieval with reranking
 
-From the source archive with the CLI installed, predict which loss disappears if you restore the original order.
+A required page can fall below the cutoff or stay near the top and miss the request. Which loss would restoring the original order fix? Run from the source archive with the CLI installed.
 
 ```bash
 work=$(mktemp -d)

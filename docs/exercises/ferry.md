@@ -1,8 +1,8 @@
 # Compare two searches under a call limit
 
-A ferry passenger asks for a **cycle ticket**. They need the price and the booking rule for a bicycle. A second passenger needs the gate closing time. The [three short pages](../../examples/ferry.json) are the whole collection for this exercise.
+One passenger asks for a **cycle ticket** and needs both the bicycle price and the booking rule. Another asks when the gate closes. The [three short pages](../../examples/ferry.json) contain all the evidence.
 
-Read the pages first. Which ones would a literal word search find? Compare it with a search that also looks up *bicycle* for *cycle*. Keep the first two hits. Require complete evidence on both questions and allow three searches per route across the batch. **Would you spend the third search?** Predict what happens at a limit of two.
+A second lookup can match *cycle* to *bicycle*. Both passengers need complete answers in the first two hits. Each route gets three searches across the batch. **Would you spend the third search?** What changes if the limit drops to two?
 
 From a clean source checkout on Linux with Python 3.12, run the [trial](../../examples/trial.py) offline. Use a fresh output name each time. If the trial fails, stop before replaying a file.
 

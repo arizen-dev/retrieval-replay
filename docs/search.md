@@ -2,7 +2,7 @@
 
 [System map](map.md) · [Passage design](chunking.md) · [Reranking](cross-encoders.md)
 
-The choice of search method depends on how people ask for information and which details the match must preserve. A search for “K1 fee” can match the code in “K1 charge per order.” A customer who asks “How much do I pay for each delivery?” gives you no code and uses different words. Even if search finds the same price list, one order can have several deliveries. Check the current, permitted rule and its unit before quoting a price.
+A customer asks “How much do I pay for each delivery?” The price list says “K1 charge per order.” A customer searching for “K1 fee” may find the same page with different words. The code identifies the price list, but it leaves out the unit. One order can have several deliveries. Check the current rule, its unit and the reader’s access before quoting a price.
 
 **Lexical search** matches words or codes in the question with terms in passages. Each passage uses few of the terms in the full vocabulary, so its representation is called sparse.
 
@@ -48,7 +48,7 @@ Use reciprocal rank fusion (RRF) when the lists have complementary evidence and 
 
 The exercise switches from prices to boat hire so you can follow the same results into the reranking exercise. From the source root, inspect the ranks in [compare.py](../examples/compare.py). The code computes fusion locally from invented orders. It runs neither BM25 nor an embedding model on the price questions.
 
-**Predict before checking.** Dock ranks first in both lists. Lexical ranks permit second and weather third. Dense reverses those last two. What can a reranker recover if each route contributes only its first result?
+Dock ranks first in both lists. Lexical ranks permit second and weather third. Dense reverses those last two. What can a reranker recover if each route contributes only its first result?
 
 ```sh
 python3 -ESB - <<'PY'

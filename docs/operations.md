@@ -4,7 +4,7 @@
 
 ## Verify the last handoff
 
-When a model gives a wrong answer, trace the claim back through the model input to the retrieved passages. Then compare the proposed fix with the previous version on the same questions and decide when to roll back.
+Which sentence in the model input supports the disputed claim? Find that sentence in the retrieved passages and check the edition. Compare the proposed fix with the previous version on the same questions before you decide whether to roll back.
 
 A guest asks, “Can I swim in the north pool at six on race day?” The assistant says yes and cites the pool notice. The notice says “North pool opens at six.” The next line reads “Closed on race days.” Tell the guest the north pool is closed that day.
 

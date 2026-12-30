@@ -1,6 +1,6 @@
 # Check the evidence a reader actually received
 
-Run from the extracted archive after installing the CLI. Predict what happens if a second passage changes while the required source and citation stay intact.
+A citation still points to the right source. Another passage changed on the way into the request. Can the release check catch it? Run this example from the extracted archive with the CLI installed.
 
 ```bash
 python -IB benchmarks/grounding.py --example sample

@@ -1,8 +1,8 @@
 # A map of retrieval-augmented generation
 
-In retrieval-augmented generation (RAG), an application looks up sources and includes selected passages in the request a model uses to answer a question. If you build or maintain that application, you need to know where a source can go missing and how to check a change before release.
+In retrieval-augmented generation (RAG), the application finds passages and sends a selection to a model. A source can disappear at either step. To review a change, follow the source from the original document into the final request.
 
-This map follows the sources from preparation through search and ranking to the model input and the answer. The last stage covers evaluation, rollout and recovery.
+This map follows a source through preparation, search and ranking to the model input. From there you can check the answer and decide whether to roll back. If a change just shipped, start with the last point where you can still see the missing source.
 
 [Design and optimize retrieval](optimization.md) · [First run](../README.md#first-offline-run) · [Learn by running](#learn-by-running) · [Choose a baseline](#choose-a-baseline) · [Diagnose a failure](#diagnose-a-failure) · [Record a decision](field-guide.md#reuse-the-worksheet)
 
@@ -32,8 +32,6 @@ Retrieval Replay checks the records you or the synthetic lab supply. Its command
 [Compare two searches on your own questions](optimization.md#build-a-local-trial). Change the call limit and see which route still qualifies.
 
 If you already know how a score can stay the same while one question loses its first result, go straight to [the pool notice](chunking.md#locate-the-loss-before-changing-the-split). Otherwise try the [first run](../README.md#first-offline-run). If you’re investigating a missing exception and the ranks look right, [inspect the recorded input](field-guide.md#catch-a-loss-after-ranking).
-
-Before each reveal, write the one observation that would change your diagnosis.
 
 <details>
 <summary>Pool notice check · Did finding the closure put it in the answer?</summary>

@@ -1,6 +1,6 @@
 # Follow one disputed parking fee to recovery
 
-The permit desk answers a driver's first question about East Garage. The next question is “What is its fee?” Two notices reach the reader. **Predict which check catches a bad second price when the right fee remains first.**
+A driver asks about East Garage, then asks “What is its fee?” Two notices reach the reader. **If the right fee still ranks first, which check catches the conflicting price?**
 
 Use Python 3.12 with the package installed and run from an extracted source archive. The commands below deliberately produce exits 1 and 2. Run them in Bash without automatic exit on error.
 

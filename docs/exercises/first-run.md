@@ -2,9 +2,9 @@
 
 ## First offline run
 
-A search change moves the locker deposit to first place but drops the current badge replacement guide to second. The number of correct first results stays the same. The release rule protects each previously correct first result. Would you keep the change?
+The locker deposit moves up to first place. The current badge replacement guide slips to second. The count of correct first hits stays flat. Would you ship if every previously correct first result had to stay first?
 
-Run the **repair** first, then remove `repaired` to test the original change. Use CPython 3.12 from the source root on Linux. The example uses synthetic data and needs no installation, account, model or network.
+Run the repair first. Remove `repaired` to see the original change. These fictional records run offline from the project root on Linux with CPython 3.12. No installation is needed.
 
 ```sh
 PYTHONPATH=src python3 -B -m retrieval_replay demo repaired

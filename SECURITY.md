@@ -1,6 +1,6 @@
 # Security and privacy
 
-For an offline `diff`, use local captures you have permission to inspect. Work on a sanitized copy. Replace private question text, source IDs and stage names with consistent aliases across the plan and both runs. Remove credentials, personal details and source content. Keep captures, plans and output outside version control. Console output can include IDs, and a saved comparison includes the plan text.
+A saved comparison includes the plan text. Even the console can print source IDs. Work on an authorized local copy and use consistent aliases for questions, source IDs and stage names across both runs and the plan. Remove credentials, personal details and source content. Keep captures, plans and output out of version control.
 
 Use synthetic data and trusted test services for endpoint comparisons. Check the service address and reader scope first. The allowlist detects unexpected IDs after retrieval. It cannot secure a service or authenticate a capture.
 

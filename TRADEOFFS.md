@@ -1,6 +1,6 @@
 # When to use Replay
 
-Use Replay when a specific change might displace a required source. A held question gives you an ID to investigate even if another question improved. A PASS can include an unchanged miss. Set an absolute coverage target separately if the baseline is weak.
+A better average can hide a lost source. Replay names the question that lost it. If the starting system already misses a requirement, set a separate coverage floor. An unchanged miss can still pass a regression check.
 
 ## When NOT to use this
 
@@ -18,12 +18,12 @@ For a single invariant, a direct assertion against the captured list may suffice
 
 A search box opens one guide directly. Should it match only headings? Use **one search and one hit** per question on both sides. The [20 navigation queries and targets](benchmarks/compare.py) are fixed before ranking. Each target names the guide that should open. The ten source files are the same on both sides. Here each query counts once.
 
-**Predict before running.** The full guide mentions `vehicle bulletin` in the body of the paths guide. The headings omit those words. What happens if a change gets more questions right but loses this one? Would returning to the old search be enough? What if a different question has no record?
+The full guide mentions `vehicle bulletin` in the body of the paths guide. The headings omit those words. What happens if a change gets more questions right but loses this one? Would returning to the old search be enough? What if a different question has no record?
 
 Apply two rules independently. At least **16 of 20** questions must open the assigned guide. Protect each previously correct first result and each previously nonempty response. A known violation blocks the change. An unresolved comparison needs evidence before approval. The floor is a local exercise requirement, not a recommended service target.
 
 <details>
-<summary>Run the comparison and check your prediction</summary>
+<summary>See which questions changed</summary>
 
 From the source root with Python 3.12 and SQLite FTS5, use a new directory. The [producer](benchmarks/decision.py) runs four fresh searches per question across the original, changed and two repeat captures. It writes the plan, native JSONL and each diff transcript. Its exit status checks the experiment. Read each JSON line’s `decision` for the release call.
 
@@ -91,7 +91,7 @@ Keep the plain check for this fixed single-target rule if you control the inputs
 
 Try a different query set on the same ten guides. Each query is the visible text of a README link. The target is its linked guide, ignoring the section. The search box opens one result. A wrong destination costs the reader a detour.
 
-**Predict first.** A headings-only search for “System map” opens the right guide, but its headings lack one of the terms. Should the application replace that result with a full-text match? Would filling every empty result justify the extra calls?
+A headings-only search for “System map” opens the right guide, but its headings lack one of the terms. Should the application replace that result with a full-text match? Would filling every empty result justify the extra calls?
 
 The [experiment](benchmarks/expansion.py) uses a fixed rule. First search headings. If there is no hit or the winning guide’s combined headings lack any query term, search the whole guide index once. Use that result when present. Both searches use FTS5 with OR across terms, BM25 ranking and a stable source tie-break. Compare this with a third policy that retries only empty results. Keep nonempty hits if a retry returns nothing. Exclude routes that lose a correct destination, then minimize declared cost. On ties prefer headings, then empty-only.
 

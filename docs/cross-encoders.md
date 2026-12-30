@@ -2,7 +2,7 @@
 
 [System map](map.md) · [Candidate retrieval](search.md) · [Repair checks](field-guide.md#verify-the-repair)
 
-**Reranking** gives the passages on a search shortlist a second scoring pass. Before trying a new scorer, check how often the shortlist already contains **every** required passage. With the candidates fixed, that fraction is the most any ordering can cover.
+Before choosing a new scorer, check how often the shortlist contains **every** required passage. With fixed candidates, no ordering can beat that fraction. **Reranking** gives those passages a second scoring pass.
 
 For example, a boat rental desk needs the permit rule among its first two results. If the rule is third, a second pass could move it up. If it never reached the shortlist, look at how search chose the candidates.
 
@@ -14,7 +14,7 @@ The [local example](../examples/compare.py) uses simulated lexical, dense and re
 
 The example records three hits and sets **`protect_k = 2`**. The first two results must keep the required sources. The application can still pack all three pages into the model input if they fit. That means a page in third place can reach the input even though its rank fails the check. Set both requirements before comparing runs and keep them fixed.
 
-Inspect the [three source records](field-guide.md#try-the-case). Boat hire needs dock and permit, locker hire needs fee, and key return needs keys. The longer café notice takes 82 UTF-8 bytes, the separator 2 and the fee 31. The packer stops at the first page that will not fit. Predict which loss a change from 114 to 115 bytes can repair.
+Inspect the [three source records](field-guide.md#try-the-case). Boat hire needs dock and permit, locker hire needs fee, and key return needs keys. The longer café notice takes 82 UTF-8 bytes, the separator 2 and the fee 31. The packer stops at the first page that will not fit. Which loss can one more byte repair at 115 bytes instead of 114?
 
 Run separately in one shell from the source root. The comparisons deliberately return HOLD (1).
 

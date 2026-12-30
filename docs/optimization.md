@@ -1,6 +1,6 @@
 # Design and optimize a retrieval system
 
-A useful retrieval system gives the right person enough current evidence to complete a task. Sometimes a database lookup or a link does that best. A generated answer earns its place when the reader needs help interpreting or combining sources and can still check the result.
+What should the retrieval system help the reader do next? A link or a database lookup may give them everything they need. A generated answer can help when they have to combine several sources and can still check the result.
 
 Start here if you have no implementation yet. For an existing service, pick a [measurement](#build-a-comparison-you-can-trust) and go straight to the [choice of intervention](#choose-the-next-experiment). [Build a local trial](#build-a-local-trial) to compare two searches. The other examples are design exercises. Replay checks supplied records. You decide which architecture to use and whether the answer is right.
 
@@ -8,7 +8,7 @@ Start here if you have no implementation yet. For an existing service, pick a [m
 
 ## Start from a decision
 
-Write down one real question, who may ask it, what action follows, the source that settles it and how long the answer stays valid. Add an exception, a case with no answer and a reader who must not see the source. Those cases give you a first design review.
+Start with one question. Who may ask it, what action follows, which source settles it and how long does the answer stay valid? Test an exception, a case with no answer and a reader who must not see the source.
 
 | Workload | Start with | What could justify more? |
 |---|---|---|

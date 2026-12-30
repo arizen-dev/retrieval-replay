@@ -2,7 +2,7 @@
 
 [System map](map.md#retrieve-and-rank) · [Search and fusion](search.md) · [Structured paths](paths.md)
 
-Start with one direct lookup. A second query makes sense when you can name the unresolved fact, the permitted source that could resolve it and the condition for stopping. Before spending another call, check that the first search asked the right question.
+What fact is still missing after the first lookup? Before spending another call, check that the search kept the reader’s constraints. Retry only when a permitted source could settle the question and you know when to stop.
 
 A garage wants to know which vehicles using motor M were covered by a service bulletin **on day 7**. The search service defaults to day 8. A rewrite keeps “motor M” and “service bulletin” but drops the date. How would you check whether the result still answers the garage’s question?
 

@@ -1,6 +1,6 @@
 # Review a new capture
 
-**When can a school group enter the museum on Friday?** The approved visitor guide says “Doors open at 10.” Its school notice says “Friday school groups enter at 9.” Both sources are required, in the first two results and in the evidence supplied to the model. The exact hour matters.
+**When can a school group enter the museum on Friday?** The approved guide says “Doors open at 10.” The school notice says “Friday school groups enter at 9.” Both must rank in the first two hits and reach the model. A one-digit change sends the class to the door at the wrong time.
 
 The working run ranks `doors` first and `school` second. The app copies both approved lines into the model input and reads each ID from its bracketed header. Use that run as the baseline for A through D.
 
@@ -15,7 +15,7 @@ The working run ranks `doors` first and `school` second. The app copies both app
 | C | doors, school | `[doors] Doors open at 10.` |
 | D | doors, school | `[doors] Doors open at 10.`<br>`[school] Friday school groups enter at 9.` |
 
-**Predict before checking.** A teammate would approve every run whose top two IDs match the working run. For each letter, write their decision, Replay’s likely verdict and your own release decision. Mark the first observable difference and the smallest change or additional observation you need. Can D verify a fix for both A and C? Use the [worksheet](../field-guide.md#reuse-the-worksheet).
+A teammate would approve any run with the original top two IDs. Where would that rule miss a change? Compare the first observable difference with Replay’s verdict. Can D verify a fix for both A and C? The [worksheet](../field-guide.md#reuse-the-worksheet) separates the evidence from the release decision.
 
 <details>
 <summary>Build the captures and check the IDs and words separately</summary>

@@ -2,7 +2,7 @@
 
 [System map](map.md) · [Search choices](search.md) · [Inspect final evidence](field-guide.md#inspect-the-packed-bytes)
 
-When you split a document into passages for search, the best match can leave out a condition the reader needs. The **retrieval unit** is what the index can find. The **evidence unit** is what the reader needs to interpret it. A short clause may work well for search even when the answer needs the whole section.
+When you split a document for search, one passage can match the question perfectly and still leave out a condition that changes the answer. The **retrieval unit** is what the index can find. The **evidence unit** is what the reader needs. A short clause may match well even when the answer needs the whole section.
 
 Consider a pool notice. The first line about the north pool says it opens at six. The next says it closes on race days. To answer “When does the north pool open?” you need to know whether search found both lines and whether both fit in the request.
 
@@ -10,7 +10,7 @@ Consider a pool notice. The first line about the north pool says it opens at six
 
 The [offline example](../examples/chunks.py) numbers four lines from zero. Line 0 is a heading, 1 gives the north opening time, 2 the race-day closure and 3 the south opening time. The exercise requires lines 1 and 2. A simple scorer counts distinct query words shared with each group and selects one group. The packer then adds whole lines in order with a single LF between them.
 
-**Predict first.** If the exception disappears, which trace would justify expanding the retrieval unit? Which trace would justify changing the request budget? Run from the source root with Python 3.12.
+If the exception disappears, which trace would justify expanding the retrieval unit? Which trace would justify changing the request budget? Run from the source root with Python 3.12.
 
 ```sh
 python3 -ESB examples/chunks.py --bytes 45
@@ -57,7 +57,7 @@ A customer asks for the East fee on two crates. Page 2 of the approved schedule 
 |---|---:|---:|
 | Ferry | 3 | 7 |
 
-A search finds `M7` and the answer says $14. Do you need a better table reader? **First predict** which change a new extractor could fix. All cases below keep the source page, row and ranked ID fixed.
+A search finds `M7` and the answer says $14. Do you need a better table reader? Which change could a new extractor fix? All cases below keep the source page, row and ranked ID fixed.
 
 Run this example with Python 3.12. It uses hand-built snapshots of the extracted row and the final request. It computes the total each snapshot supports. It does not parse a PDF or run a model.
 

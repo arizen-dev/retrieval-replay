@@ -2,9 +2,9 @@
 
 [System map](map.md) · [First offline run](../README.md#first-offline-run) · [CLI and capture format](usage.md) · [Decision worksheet](#reuse-the-worksheet)
 
-To review a search change, compare the two runs one question at a time. Check where each required source ranked and whether the app included it in the request it prepared for the model. A gain on one question can hide a loss on another, even when the overall score stays the same.
+The overall score stayed the same. A customer who could find the right page yesterday comes up empty today. Compare that question across both runs. Where did the page rank? Did it reach the model request?
 
-The offline exercises use invented records. To review your own system, bring the approved sources, permissions, expected results and saved runs.
+The examples use invented records. To review your own system, bring approved sources, permissions, expected results and saved runs.
 
 | Practitioner question | First comparison |
 | --- | --- |
@@ -81,11 +81,11 @@ python3 -ESB examples/compare.py "$work/base" --budget 112
 python3 -m json.tool "$work/base/changed.json"
 ```
 
-**Decide before running the checker.** A boat hire answer needs both the dock and permit instructions. A locker question needs the fee. The third question needs the key return location. Protect the first two positions and the final packed evidence independently. All three candidates are recorded. The packer stops at the first page that would exceed 112 UTF-8 bytes, counting two line feeds between pages.
+A boat hire answer needs both the dock and permit instructions. A locker question needs the fee. The third question needs the key return location. Protect the first two positions and the final packed evidence independently. All three candidates are recorded. The packer stops at the first page that would exceed 112 UTF-8 bytes, counting two line feeds between pages.
 
-1. For each question, write down the required IDs, their positions on both sides and which ones reached context. Which change would a first-hit check miss?
-2. Predict which rows would change at 114 and 115 bytes. Would either budget alone justify accepting the reranker?
-3. Pick one reversible intervention. Name what must remain fixed to call it a repair.
+1. Which required IDs reached the request on each side? Which change would a first-hit check miss?
+2. What changes at 114 and 115 bytes? Would either budget justify accepting the reranker?
+3. Which change could you reverse, and what must stay fixed to verify a repair?
 
 <details>
 <summary>Check your decision against the captures</summary>
@@ -187,7 +187,7 @@ For an order and its amendment, try an authorized join on order ID and applicabl
 
 Does fitting more passages restore the answer’s support?
 
-Try [the packing exercise](../examples/packing.py). Each question has the same ranked passages under both policies. The 112-byte limit covers the evidence block, including each bracketed ID and one newline between passages. Inspect the exact bytes that would go into the request. Predict which questions retain **all** required passages before running the checks.
+Try [the packing exercise](../examples/packing.py). Each question has the same ranked passages under both policies. The 112-byte limit covers the evidence block, including each bracketed ID and one newline between passages. Inspect the exact bytes that would go into the request. Which questions retain **all** required passages?
 
 ```sh
 export PYTHONPATH=src

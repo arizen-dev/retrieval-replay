@@ -1,12 +1,12 @@
 # Find the first place a source went missing
 
-Use the Markdown files in this checkout as a search collection. You will make a release decision, read four kinds of trace, roll back a ranking change and check the words behind a citation. For a live project, start with the [input contract](ARCHITECTURE.md) and [limits](TRADEOFFS.md#when-not-to-use-this).
+Search the Markdown files in this checkout, then follow a missing source through four export formats. You can roll back a ranking change and check the words behind a citation. For your own data, start with the [input contract](ARCHITECTURE.md) and [limits](TRADEOFFS.md#when-not-to-use-this).
 
 Start in the source root on Linux with Python 3.12 and SQLite FTS5. Keep one shell open. Run lines individually without `set -e`. Several checks deliberately return **1** (HOLD) or **2** (INCONCLUSIVE). **0** means the named check passed. The [local producer](benchmarks/learn.py) writes to a new directory. No installation, model or account is required.
 
 ## Level 1 Basic
 
-**Five minutes.** The README link “System map” opens [map.md](docs/map.md). A search box should do the same. You can show three results but the reader opens the first. Predict whether matching the whole page instead of just headings will keep the right page first.
+The README link “System map” opens [map.md](docs/map.md). Someone using the search box opens only the first of three hits. Does searching the whole guide instead of just headings still put the right page first?
 
 ```sh
 export PYTHONPATH=src
@@ -28,7 +28,7 @@ Open `plan.json`. The allowed guides stay fixed. The question requires `map`, an
 
 ## Level 2 Intermediate
 
-**Bring a trace.** The producer wrote the same measured ranks in four export layouts. It used local serializers, without calling a provider. Predict which facts you can still verify if the export lacks final context.
+The local producer saved the same ranks in four export formats without calling a provider. Which facts can you verify if the export lacks final context?
 
 ```text
 OTLP span    LangSmith run    LlamaIndex event    Responses search
@@ -68,7 +68,7 @@ For your own [sanitized files](SECURITY.md), check the [exact fields and limits]
 
 ### Separate retrieval from reranking
 
-Find the guide linked as “Reciprocal rank fusion” in the README. Two searches contribute up to three candidates each. The baseline adds `1/(60 + rank)` per list. The candidate then sorts the same pool by raw query-term occurrences, preserving the fused order on ties. Predict what a long page that repeats the terms could displace.
+Find the guide linked as “Reciprocal rank fusion” in the README. Two searches contribute up to three candidates each. The baseline adds `1/(60 + rank)` per list. The candidate then sorts the same pool by raw query-term occurrences, preserving the fused order on ties. Which result could a long page full of repeated terms displace?
 
 ```text
 SQLite BM25 ---------+
@@ -100,7 +100,7 @@ Both lists contain the four candidates in the fused pool. `search` is first afte
 
 ### Verify the citation itself
 
-The [fusion paragraph](docs/search.md#recompute-a-fusion-decision) says “A missing ID contributes zero.” The producer saves the paragraph and a copy cut just before “zero.” Both still contain text from the same guide. Predict whether the ID check will notice and which file supports the exact quotation.
+The [fusion paragraph](docs/search.md#recompute-a-fusion-decision) says “A missing ID contributes zero.” The producer saves the paragraph and a copy cut just before “zero.” Both still contain text from the same guide. Can an ID check tell which file supports the exact quotation?
 
 ```sh
 python3 -B -m retrieval_replay diff "$d/whole.jsonl" "$d/clip.jsonl" --plan "$d/quote.json"
@@ -121,7 +121,7 @@ Replay passes because both captures name `search` in the ranks and context. The 
 
 ### Attribute a multi-hop failure
 
-Follow two actual links. Both faults below leave the destination unavailable. Predict how to tell them apart from the pages reached.
+Both broken routes miss the destination. The last page reached tells you which link failed.
 
 ```text
 README -- Reciprocal rank fusion --> search.md -- Reranking --> cross-encoders.md
@@ -143,7 +143,7 @@ The first and last runs reach both guides. With `search` excluded from the in-me
 
 ### Decide what earns an extra search
 
-Predict whether higher first-hit coverage can coexist with a protected loss. Then decide how many extra calls you would accept if two correct results move away.
+Can first-hit coverage rise while two previously correct results move away? How many extra calls would that gain justify?
 
 ```sh
 python3 -B benchmarks/decision.py "$work/decision"
@@ -162,7 +162,7 @@ The final command measures **10,000 paired comparisons** in 100 batches of 100. 
 
 ### Can the right ID carry the wrong evidence?
 
-Two tenants use the same local guide IDs. Search uses headings, but the application delivers the guide body. Predict what a rank check will see after a body edit misses the index. Then predict the first failure if a cache keyed only by query serves the second tenant.
+Two tenants use the same local guide IDs. Search uses headings. The app delivers the body. Would the ranks reveal a missed body update? What if a cache keyed only by query serves the other tenant?
 
 From the source root, run the [drift benchmark](benchmarks/drift.py).
 
@@ -189,7 +189,7 @@ An empty search is observed. An unavailable source of authority leaves delivery 
 
 ### Annotated trace when two full slots disagree
 
-A driver asks which garage handles the East permit, then asks “What is its fee?” Both garages are readable. The follow-up must retain East. **Predict before running.** If the first fee passage stays at rank one and both slots are full, can a second passage still change the decision?
+A driver asks which garage handles the East permit, then asks “What is its fee?” Both garages are readable. The follow-up must retain East. If the first fee passage stays at rank one and both slots are full, can a second passage still change the decision?
 
 From the source root, run these lines separately. The example uses fixed synthetic records. Each new directory contains a plan and two captures.
 

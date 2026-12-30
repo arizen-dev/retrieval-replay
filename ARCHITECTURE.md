@@ -1,6 +1,6 @@
 # From a retrieval export to a decision
 
-Use a plan you trust. Give each question a stable, opaque ID before collecting either run. Set `allowed` for the reader on each side and choose the protected cutoff before comparing. See [prepare the plan](docs/usage.md#prepare-the-plan). A per-run trace ID generally changes between runs and cannot join the same question.
+Join the two runs by question ID. A trace ID usually changes on every run, so give each question a stable, opaque ID before collecting results. Set the cutoff and the sources `allowed` for each reader on each side. See [prepare the plan](docs/usage.md#prepare-the-plan).
 
 ## Export contract
 

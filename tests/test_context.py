@@ -50,7 +50,25 @@ class Context(CliCase):
         self.after["hits"] = ["rule", "hours", "exception"]
         self.replay(1, "lost required evidence")
         self.before.pop("context_ids")
+        self.replay(1, "missing context for before/returns")
+        self.after["hits"] = self.before["hits"]
         self.replay(2, "missing context for before/returns")
+
+    def test_context_loss_with_no_rank_still_blocks_repair(self):
+        broken = self.root / "broken"
+        broken.write_text(json.dumps(self.pair))
+        self.after["hits"] = None
+        self.replay(1, "context missing: exception")
+        self.run_cli(1, "missing ranks", "repair", broken, self.path)
+        folder = self.root / "bundle"
+        self.run_cli(1, "EXPORTED | HOLD", "report", self.path, folder)
+        self.assertIn("context missing: exception", (folder / "index.html").read_text())
+        self.after["context_ids"] = ["rule", "exception"]
+        self.replay(2, "missing ranks")
+        self.run_cli(2, "missing ranks", "repair", broken, self.path)
+        self.after["hits"] = self.before["hits"]
+        self.replay(0, "PASS")
+        self.run_cli(0, "REPAIR VERIFIED", "repair", broken, self.path)
 
     def test_unknown_empty_and_invalid(self):
         self.after.pop("context_ids")

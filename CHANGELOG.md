@@ -6,6 +6,20 @@ Detailed comparisons now show retrieval signals for each question. Existing capt
 
 Read LlamaIndex retrieval end events and multi-span OTLP retrieval batches. Write a standalone offline HTML comparison directly from `diff`.
 
+### Recheck an earlier typed report
+
+Earlier builds could print **Typed evidence HOLD** and exit 0 when rank protection passed. A plan with `typed_evidence` now combines both checks, including in plain mode. A known conflict exits 1. Missing evidence without a violation exits 2. Plans without that field keep their original behavior.
+
+Keep the old bundle and the build that produced it. To get the current decision, use the saved pair and a new directory.
+
+```sh
+retrieval-replay replay pair.json
+retrieval-replay report pair.json rechecked
+retrieval-replay verify pair.json rechecked
+```
+
+Run each line separately. For a conflict all three exit 1. `VERIFIED | HOLD` confirms the new files match the evidence and the change remains blocked. In the new typed JSON report, `verdict` is the combined decision and `rank_verdict` records rank and context protection. If you have only HTML, recover the original pair or regenerate it from the plan and captures.
+
 ### Migration from v0.5
 
 Keep existing native, LangSmith, single-span OTLP and Responses commands. For LlamaIndex set `tags.question_id` before retrieval and preserve the returned node order. Filter OTLP batches to retrieval spans with one observation per plan question. Mixed batches and duplicate questions fail validation. See the [export contract](ARCHITECTURE.md#export-contract).

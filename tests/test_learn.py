@@ -73,6 +73,13 @@ class Learn(CliCase):
                 "--export",
                 save,
             )
+            result = json.loads(
+                self.run_cli(code, reason, "ablate", save, "--format", "json")
+            )
+            self.assertEqual(result["slices"]["single"]["paired"], 1)
+            self.assertEqual(
+                result["clusters"], {"rerank_loss": ["fusion"]} if code else {}
+            )
         self.run_cli(0, "REPAIR VERIFIED", "repair", bad, good)
 
     def test_quote_requires_text(self):

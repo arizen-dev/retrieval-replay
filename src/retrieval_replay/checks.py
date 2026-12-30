@@ -3,6 +3,7 @@
 from statistics import mean as average
 
 from .evidence import SIDES
+from .garage import typed_result
 from .plain import checklist
 
 
@@ -33,7 +34,7 @@ def rank(hits, valid):
 
 def context_gap(q, row):
     """Check the final assembled evidence independently of rank movement."""
-    if not q.get("require_context"):
+    if not q.get("require_context") or row.get("context_ids") is None:
         return ""
     valid = set(q["valid"]["after"])
     sent = set(row["context_ids"])
@@ -104,6 +105,11 @@ def diagnose(pair):
     for q in pair["plan"]["questions"]:
         key, valid = q["id"], q["valid"]
         a, b = (pair[s][key]["hits"] for s in SIDES)
+        gap = context_gap(q, pair["after"][key])
+        if a is None or b is None:
+            if gap:
+                losses.append(f"{key} / {gap}")
+            continue
         old, new = rank(a, valid["before"]), rank(b, valid["after"])
         match_all = q.get("match") == "all"
         lost = set()
@@ -124,7 +130,6 @@ def diagnose(pair):
             totals[1] += new == 1
             coverage[0] += covered[0]
             coverage[1] += covered[1]
-        gap = context_gap(q, pair["after"][key])
         reasons = [gap] if gap else []
         if old == 1 and new != 1:
             reasons.append("lost top-1 evidence")
@@ -169,7 +174,7 @@ def diagnose(pair):
     return 0, lines + ["PASS | no new loss on these checks"]
 
 
-def evaluate(pair, plain=False, detail=False):
+def rank_result(pair, plain=False, detail=False):
     lines = inspect(pair) if detail else []
     missing = [
         f"{s}/{key}"
@@ -177,8 +182,6 @@ def evaluate(pair, plain=False, detail=False):
         for key, row in pair[s].items()
         if row["hits"] is None
     ]
-    if missing:
-        return 2, lines + ["INCONCLUSIVE | missing ranks for " + ", ".join(missing)]
     missing_context = [
         f"{s}/{q['id']}"
         for q in pair["plan"]["questions"]
@@ -186,9 +189,33 @@ def evaluate(pair, plain=False, detail=False):
         for s in SIDES
         if pair[s][q["id"]].get("context_ids") is None
     ]
-    if missing_context:
-        return 2, lines + [
-            "INCONCLUSIVE | missing context for " + ", ".join(missing_context)
-        ]
     code, report = checklist(pair) if plain else diagnose(pair)
+    gaps = []
+    if missing:
+        gaps.append("missing ranks for " + ", ".join(missing))
+    if missing_context:
+        gaps.append("missing context for " + ", ".join(missing_context))
+    if gaps:
+        # Keep the observed breach without presenting partial coverage as complete.
+        if code == 1:
+            return 1, lines + ["REVIEW | " + " | ".join(gaps), report[-1]]
+        return 2, lines + ["INCONCLUSIVE | " + " | ".join(gaps)]
     return code, lines + report
+
+
+STATUS = ("PASS", "HOLD", "INCONCLUSIVE")
+
+
+def evaluate(pair, plain=False, detail=False):
+    code, lines = rank_result(pair, plain, detail)
+    typed = typed_result(pair)
+    if typed is None:
+        return code, lines
+    status, reason = typed
+    codes = (code, STATUS.index(status))
+    decision = 1 if 1 in codes else max(codes)
+    lines[-1] = "Rank check | " + lines[-1]
+    lines.append(
+        f"{STATUS[decision]} | Rank protection {STATUS[code]} | Typed evidence {status} | {reason}"
+    )
+    return decision, lines

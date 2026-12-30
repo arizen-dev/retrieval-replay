@@ -224,6 +224,8 @@ PYTHONPATH=src:tests python3 -B -m unittest -v test_chunks test_packing
 
 [examples/chunks.py](examples/chunks.py) · [test_chunks.py](tests/test_chunks.py) · [test_packing.py](tests/test_packing.py)
 
+The figure uses a different example. In [the reranking comparison](examples/compare.py), the hours and fee need 115 bytes together. Only 112 are available.
+
 ![In the comparison fixture one source falls below rank two. Another stays in the first two hits but misses the byte budget.](docs/figures/evidence.png)
 
 [Full PNG](docs/figures/evidence.png) · [Editable D2](docs/figures/evidence.d2)

@@ -51,7 +51,7 @@ Expect `PASS` and 2/2. If the backend is missing, verify your uv version. The lo
 
 Run `retrieval-replay diff before.jsonl after.jsonl --plan plan.json` in the directory containing your files. [Try a complete local comparison](../README.md#first-offline-run). Use `--plain` for the independent checklist or `--export NEW_FILE` for a replayable pair. Exports include the plan and question text.
 
-Add `--signals` to see per-question slot use and score diagnostics on rank-only captures. Supplying `score_scale`, `fallback_penalty` or `conflicting_passages` on either side enables the same detail automatically. Typed garage plans also show the evidence check separately from rank protection. `--plain` keeps the independent checklist. The `--html NEW_FILE` report includes signals even when the terminal output is compact.
+Add `--signals` to see per-question slot use and score diagnostics on rank-only captures. Supplying `score_scale`, `fallback_penalty` or `conflicting_passages` on either side enables the same detail automatically. For [typed garage plans](../TRACE.md), the CLI shows both checks. A HOLD in either blocks the change, including with `--plain`, which uses the independent rank checklist. The `--html NEW_FILE` report includes signals even when the terminal output is compact.
 
 [Final scores](../ARCHITECTURE.md#retrieval-signals) need a named scale and a matching `stages.final` list in hit order. Compare scores only within that scale. An unavailable score differs from a measured zero. A recorded fallback penalty, including zero, tells you nothing about a missing score.
 
@@ -96,7 +96,7 @@ A fee page can rank second and still disappear from the request if the first pag
 For each question that needs a direct check, add `"require_context": true` to the plan and return `"context_ids": ["permit","fee"]` alongside `hits` on both sides. Record complete passages after the last selection step. Do not copy prompts or infer these IDs from ranks.
 
 - IDs must be unique, permitted and drawn from the captured hits. Increase `k` if needed. A context list without the plan flag is a configuration error. Omit both fields for legacy ranking checks. A named score stage never substitutes for the list.
-- A missing or null list leaves the comparison open (2). An empty list records an observed empty input. The new side must contain any one acceptable source or all required sources, according to `match`. A refusal requires an empty context. A violated context requirement blocks the change (1) even if the old input was also incomplete.
+- A missing or null list alone leaves the comparison open (2). An empty list records an observed empty input. The new side must contain any one acceptable source or all required sources, according to `match`. A refusal requires an empty context. A violated context requirement blocks the change (1) even if the old input was also incomplete.
 - Ranking and refusal checks still apply. The plan and original baseline, including context, must match for repair. The check relies on the capture. It cannot verify delivery to a model, passage contents, answer quality or current permissions.
 
 Use the same Haystack interpreter as above. The example packs whole passages with headers into a character budget. It runs no generator.
@@ -152,18 +152,18 @@ The JSON file contains `plan`, `before` and `after`. Each side maps every questi
 
 `report PAIR NEW_DIRECTORY` writes self-contained HTML, JSON (`vela.report.v1`) and CSV.
 
-The coverage summary counts questions with complete ranked evidence. It shows the full number of planned answerable questions per side. If observations are missing, it also shows the observed denominator and missing count. For example, 1/1 observed with 1/2 planned means one confirmed success and one unknown. Refusal checks remain separate. A missing observation anywhere leaves the overall decision open. A held row can still be visible.
+The coverage summary counts questions with complete ranked evidence. It shows the full number of planned answerable questions per side. If observations are missing, it also shows the observed denominator and missing count. For example, 1/1 observed with 1/2 planned means one confirmed success and one unknown. Refusal checks remain separate. A known loss blocks the change even when another observation is missing. Check the gaps before accepting a repair.
 
 Reports omit raw question text but include IDs, stage names and an evidence digest. Keep the original pair privately for replay.
 
-`verify PAIR DIRECTORY` rebuilds all three files in memory and requires exact bytes with no extra files. Use the same Retrieval Replay version. It ignores any old embedded report and checks consistency with the supplied observations. It cannot authenticate the writer. Both report commands preserve the decision exit code on success. A changed report returns INCONCLUSIVE.
+`verify PAIR DIRECTORY` rebuilds all three files in memory and requires exact bytes with no extra files. Use the same Retrieval Replay build. It ignores any old embedded report and checks consistency with the supplied observations. It cannot authenticate the writer. Both report commands preserve the decision exit code on success. A changed report returns INCONCLUSIVE.
 
 `repair BROKEN FIXED` requires a reproducible HOLD followed by a comparison with the same validated plan and baseline, including stages. A changed requirement, incomplete capture or different baseline leaves the repair unverified. A persistent miss can remain after a verified repair. The command never deploys changes.
 
 | Exit and verdict | Action |
 | --- | --- |
 | 0 PASS | Review any persistent MISS separately. The total excludes questions requiring refusal. |
-| 1 HOLD | Restore missing required context, lost first-place or protected-window evidence, correct a new false refusal or restore a lost correct refusal. An ID outside the allowlist stops processing without export. Check the service's reader permissions. |
-| 2 INCONCLUSIVE | Restore missing context observations or rankings, correct malformed input, check endpoints or choose a fresh writable output path. Repeat only after checking whether earlier requests reached the service. |
+| 1 HOLD | Resolve conflicting editions or scope drift in typed evidence. Restore missing required context, lost first-place or protected-window evidence, correct a new false refusal or restore a lost correct refusal. An ID outside the allowlist stops processing without export. Check the service's reader permissions. |
+| 2 INCONCLUSIVE | Check unavailable or inconsistent typed flags. Restore missing context observations or rankings, correct malformed input, check endpoints or choose a fresh writable output path. Repeat only after checking whether earlier requests reached the service. |
 
-A missing ranking prevents a decision across the pair. A scope violation blocks the run as soon as detected. The CLI is the supported interface for this preview. The Python modules and JSON format may change.
+Missing ranks alone give exit 2. A confirmed rank loss, context violation or typed conflict takes priority and gives exit 1. A scope violation blocks the run as soon as detected. The CLI is the supported interface for this preview. The Python modules and JSON format may change.

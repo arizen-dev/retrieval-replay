@@ -142,20 +142,19 @@ def render(report: dict) -> str:
     typed_banner = links = ""
     if "typed" in report:
         status, reason = report["typed"]
-        title = f"Rank protection {verdict} · Typed evidence {status}"
+        rank = report["rank_verdict"]
+        title = f"{verdict} · Rank protection {rank} · Typed evidence {status}"
         typed_tone = _ACTIONS[status][0]
         headline = (
-            f'<h1 class="decisions" id="decision"><span class="{tone}">Rank protection {escape(verdict)}</span>'
+            f'<h1 class="decisions" id="decision">{escape(verdict)} <span class="{_ACTIONS[rank][0]}">Rank protection {escape(rank)}</span>'
             f'<span class="{typed_tone}">Typed evidence {escape(status)}</span></h1>'
         )
-        if status != "PASS":
+        if status == verdict and status != "PASS":
             action = (
                 "Reconcile the selected editions before answering."
                 if status == "HOLD"
                 else "Obtain the missing or inconsistent turn evidence."
             )
-            if verdict == "PASS":
-                tone = typed_tone
         links = (
             '<nav aria-label="Turn evidence">'
             + " · ".join(
@@ -165,8 +164,8 @@ def render(report: dict) -> str:
             + "</nav>"
         )
         typed_banner = (
-            f'<div class="coverage {typed_tone}"><h2 class="status">Selected garage evidence</h2>'
-            f"<p>{escape(reason)}</p><p>The diff exit code covers rank protection. Check the fixed garage claims separately.</p></div>"
+            f'<div class="coverage {typed_tone}"><h2 class="status">Selected turn evidence</h2>'
+            f"<p>{escape(reason)}</p><p>Either check can block the change. A known violation takes priority over missing evidence.</p></div>"
         )
     rows = report["rows"]
     cases = "".join(_case(row, i) for i, row in enumerate(rows, 1))

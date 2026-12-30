@@ -12,7 +12,7 @@ for case in clean drift conflict missing recovered; do
   echo "Turn check exited $?"
   retrieval-replay diff "$d/before.jsonl" "$d/after.jsonl" \
     --plan "$d/plan.json" --html "$d/diff.html"
-  echo "Rank check exited $?"
+  echo "Combined diff exited $?"
 done
 python -IB examples/turns.py replay "$work/conflict"
 ```
@@ -21,7 +21,7 @@ python -IB examples/turns.py replay "$work/conflict"
 | --- | --- |
 | 01 · Admission | The [producer](examples/turns.py) prints `opened 4/6 bodies` on June 1. Both the denied and expiry-day read counts must be zero. |
 | 02 · Resolve “its” | In `clean`, both East notices say 17. In `drift`, the follow-up switches to West. Both checks exit 1 despite a readable source. |
-| 03 · Compare | `Rank protection PASS \| Typed evidence HOLD` means diff exits 0 while the turn check exits 1. Open `conflict/diff.html` and choose **Inspect t2**. The first fee stays 17 but `notice-v2` says 26. Pause the answer. |
+| 03 · Compare | `Rank protection PASS \| Typed evidence HOLD` means the right fee stayed first, but the selected notices disagree. Both `diff` and the turn check exit 1. Open `conflict/diff.html` and choose **Inspect t2**. The first fee stays 17 but `notice-v2` says 26. Pause the answer. |
 | 04 · Remove the observation | `missing` withholds the final selection. Both checks exit 2. No one has established which passages were sent. |
 | 05 · Correct the notice | `recovered` replaces the disputed edition with `notice-v3` at 17. The baseline, first turn, required fee and cutoff stay fixed. Both checks now pass. Replay of the original conflict still holds. |
 

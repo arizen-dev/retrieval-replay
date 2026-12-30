@@ -86,6 +86,7 @@ The vector search counts overlapping three-character strings. This hybrid combin
 ```sh
 python3 -B -m retrieval_replay diff "$d/fused.jsonl" "$d/moved.jsonl" --plan "$d/fusion.json" --export "$d/broken.json"
 python3 -B -m retrieval_replay diagnose "$d/broken.json"
+python3 -B -m retrieval_replay ablate "$d/broken.json" --format json
 python3 -B benchmarks/learn.py prepare "$work/rollback"
 python3 -B -m retrieval_replay diff "$d/fused.jsonl" "$work/rollback/fused.jsonl" --plan "$d/fusion.json" --export "$d/fixed.json"
 python3 -B -m retrieval_replay repair "$d/broken.json" "$d/fixed.json"
@@ -94,7 +95,7 @@ python3 -B -m retrieval_replay repair "$d/broken.json" "$d/fixed.json"
 <details>
 <summary>Locate the drift and defend the rollback</summary>
 
-Both lists contain the four candidates in the fused pool. `search` is first after fusion and third after reranking. `field-guide` wins the occurrence count 57 to 21 over `search`. The required page was available before sorting. Increasing retrieval depth would leave the demonstrated ordering problem unresolved. Returning to fusion restores rank one. Expect `REPAIR VERIFIED` with the original baseline and plan. This proves recovery for one query.
+Both lists contain the four candidates in the fused pool. `search` is first after fusion and third after reranking. `field-guide` wins the occurrence count 57 to 21 over `search`. The [ablation](ABLATION.md) pairs the question and reports `rerank_loss` (exit 1). The required page was available before sorting. Increasing retrieval depth would leave the demonstrated ordering problem unresolved. Returning to fusion restores rank one. Expect `REPAIR VERIFIED` with the original baseline and plan. This proves recovery for one query.
 
 </details>
 
@@ -210,6 +211,6 @@ python3 -B examples/turns.py replay "$d"
 | Before indexing | As of 2026-06-01 the retired edition expires that day. Its body and the unapproved body stay unopened. |
 | Turn 1 | The East permit selects one passage. One of two slots is enough. |
 | Turn 2 in the HTML | Both sides put `fee` first. The second ID changes from `notice` to `notice-v2`. Two topic matches give `top_score=1`, `mean_top3=1`, `slot_utilization=2/2` and `fallback_penalty=0` on both sides. |
-| Turn 2 in the separate gate | The [edition table](src/retrieval_replay/garage.py) gives 17 for the primary fee and 26 for the replacement notice. Both detailed diff and HTML show **Rank protection PASS** and **Typed evidence HOLD**. The second turn records `conflicting_passages=true`. The diff exits 0 for rank protection. The independent replay exits 1. Reconcile the editions before answering. |
+| Turn 2 decision | The [edition table](src/retrieval_replay/garage.py) gives 17 for the primary fee and 26 for the replacement notice. Both detailed diff and HTML show **Rank protection PASS** and **Typed evidence HOLD**. The second turn records `conflicting_passages=true`. The conflict blocks the answer. Both `diff` and the independent turn replay exit 1. Reconcile the editions before answering. |
 
 The clean control passes both checks. Drift switches the follow-up to West and both checks hold. Missing context gives exit 2. Run `replay` on the saved directory to inspect the recorded selections without repeating retrieval. This exercise compares one structured fee per edition. It cannot infer contradictions in free text or establish a real policy’s legal validity. [Read the signal contract](ARCHITECTURE.md#retrieval-signals).

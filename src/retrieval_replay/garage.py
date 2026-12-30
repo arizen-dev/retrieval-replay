@@ -24,16 +24,20 @@ def gate(rows):
         q[0] for q in TURNS
     ]:
         return 2, "missing or reordered turn"
-    incomplete = False
+    incomplete = ""
     for row, (key, _, required) in zip(rows, TURNS, strict=True):
         sent = row.get("context_ids")
         if sent is None:
-            incomplete = True
+            incomplete = incomplete or "context unobserved"
             continue
-        if not isinstance(sent, list) or any(
-            type(i) is not str or i not in PASSAGES for i in sent
-        ):
-            return 2, f"{key} unknown passage"
+        if not isinstance(sent, list):
+            incomplete = f"{key} unknown passage"
+            continue
+        known = [i for i in sent if type(i) is str and i in PASSAGES]
+        unknown = len(known) != len(sent)
+        if unknown:
+            incomplete = f"{key} unknown passage"
+        sent = known
         if set(sent).intersection({"retired", "denied"}):
             return 1, f"{key} ineligible passage"
         site, topic, expected = PASSAGES[required]
@@ -43,9 +47,9 @@ def gate(rows):
         values = {PASSAGES[i][2] for i in sent}
         if len(values) > 1:
             return 1, f"{key} conflicting {topic} values " + ", ".join(sorted(values))
-        if values != {expected}:
+        if not unknown and values != {expected}:
             return 1, f"{key} missing required answer"
-    return (2, "context unobserved") if incomplete else (0, "both turns supported")
+    return (2, incomplete) if incomplete else (0, "both turns supported")
 
 
 def conflict(sent):
@@ -70,6 +74,10 @@ def typed_result(pair):
     for row in rows:
         observed = row.get("conflicting_passages")
         actual = conflict(row.get("context_ids"))
+        if actual is None:
+            if code == 1:
+                reason += f" · {row['id']} incomplete passage evidence"
+            continue
         if observed is None or observed != actual:
             issue = (
                 "flag unavailable"

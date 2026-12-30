@@ -18,7 +18,6 @@ from .evidence import (
     validate_pair,
     validate_plan,
 )
-from .garage import typed_result
 from .http import capture
 
 
@@ -78,6 +77,18 @@ def main(argv=None):
     )
     ablate.add_argument(
         "--slices", type=Path, help="JSON map from every question ID to a slice"
+    )
+    ablate.add_argument(
+        "--stages",
+        nargs=4,
+        metavar=("LEXICAL", "DENSE", "FUSION", "RERANK"),
+        help="four distinct stage names in order (default compare.py or learn.py)",
+    )
+    ablate.add_argument(
+        "--rrf-constant",
+        type=int,
+        default=60,
+        help="nonnegative reciprocal rank offset (default 60)",
     )
     ablate.add_argument("--format", choices=("json", "markdown"), default="markdown")
     dry = commands.add_parser(
@@ -242,12 +253,6 @@ def main(argv=None):
                         f"{key} {side} | " + signals(pair[side][key], pair["plan"]["k"])
                     )
             lines = diagnostics + lines
-            typed = typed_result(pair)
-            if typed:
-                rank = ("PASS", "HOLD", "INCONCLUSIVE")[code]
-                lines.append(
-                    f"Rank protection {rank} | Typed evidence {typed[0]} | {typed[1]}"
-                )
         if args.command == "diff" and args.html:
             from .html_report import render
             from .report import build

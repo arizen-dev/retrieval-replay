@@ -10,30 +10,47 @@ ARMS = ("lexical", "dense", "hybrid", "candidate")
 STATUS = ("PASS", "HOLD", "INCONCLUSIVE")
 
 
-def orders(before, after):
-    """Reject confounded comparisons instead of blaming a reranker for a new pool."""
+DEFAULT = ("lexical", "dense", "rrf", "rerank")
+LEARN = ("bm25_rank", "trigrams", "rrf", "count")
+
+
+def orders(before, after, stages=None, constant=60):
+    """Prove the two branches, fusion prefix and exact reranked pool agree."""
     a, b = before["stages"] or {}, after["stages"] or {}
-    names = ("lexical", "dense", "rrf")
-    if any(n not in a or a[n] != b.get(n) for n in names):
+    if stages is None:
+        # Never guess between overlapping profiles.
+        keys = (a.keys() | b.keys()) - {"rrf"}
+        profiles = [names for names in (DEFAULT, LEARN) if keys.intersection(names)]
+        if len(profiles) != 1:
+            return None
+        stages = profiles[0]
+    *names, rerank = stages
+    if rerank in a or any(n not in a or a[n] != b.get(n) for n in names):
         return None
     lexical, dense, hybrid = ([key for key, _ in a[n]] for n in names)
     scores: dict[str, float] = {}
     for branch in (lexical, dense):
         for i, key in enumerate(branch, 1):
-            scores[key] = scores.get(key, 0) + 1 / (60 + i)
-    candidate = after["hits"]
+            scores[key] = scores.get(key, 0) + 1 / (constant + i)
+    fused = sorted(scores, key=lambda key: (-scores[key], key))
+    pool, candidate = before["hits"], after["hits"]
     if (
-        hybrid != sorted(scores, key=lambda key: (-scores[key], key))
-        or before["hits"] != hybrid
+        pool is None
         or candidate is None
-        or set(candidate) != set(hybrid)
-        or [key for key, _ in b.get("rerank", b["rrf"])] != candidate
+        or (not pool and fused)
+        or hybrid != fused[: len(hybrid)]
+        or pool != hybrid[: len(pool)]
+        or set(candidate) != set(pool)
+        or ([key for key, _ in b[rerank]] if rerank in b else pool) != candidate
     ):
         return None
-    return lexical, dense, hybrid, candidate
+    return lexical, dense, pool, candidate
 
 
-def compare(pair, slices):
+def compare(pair, slices, stages=None, constant=60):
+    require(0 <= constant <= 2**31 - 1, "invalid RRF constant")
+    if stages is not None:
+        require(len(set(stages)) == 4 and all(map(token, stages)), "invalid stages")
     questions = pair["plan"]["questions"]
     k = pair["plan"].get("protect_k", 1)
     if slices is None:
@@ -54,7 +71,11 @@ def compare(pair, slices):
         key = q["id"]
         a, b = (pair[side][key] for side in SIDES)
         valid = set(q["valid"]["before"])
-        ranks = orders(a, b) if valid == set(q["valid"]["after"]) else None
+        ranks = (
+            orders(a, b, stages, constant)
+            if valid == set(q["valid"]["after"])
+            else None
+        )
         flags = []
         coverage = {}
         one = {
@@ -175,7 +196,7 @@ def run(args):
         pair = validate_pair(load(args.file))
         slices = load(args.slices) if args.slices else None
         require(not args.slices or isinstance(slices, dict), "invalid slice map")
-        report = compare(pair, slices)
+        report = compare(pair, slices, args.stages, args.rrf_constant)
     except ScopeViolation:
         report = {"verdict": "HOLD", "exit": 1, "error": "source outside allowlist"}
     except (OSError, ValueError, OverflowError, RecursionError):

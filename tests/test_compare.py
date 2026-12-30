@@ -188,3 +188,78 @@ class Compare(CliCase):
         self.assertEqual(result["clusters"]["fusion_miss"], ["pack"])
         self.assertEqual(result["clusters"]["missing_context"], ["rank"])
         self.assertEqual(result["clusters"]["rerank_loss"], ["rank"])
+
+    def test_truncated_fusion_and_exact_reranked_pool(self):
+        lexical = list("abcdefghij")
+        dense = list("kjihgfedcb")
+        allowed = {side: lexical + ["k"] for side in ("before", "after")}
+        args = ("ablate", self.path, "--format", "json")
+
+        def check(code, label, *options):
+            self.path.write_text(json.dumps(pair))
+            return json.loads(self.run_cli(code, label, *args, *options))
+
+        def rows(keys):
+            return [[key, i] for i, key in enumerate(keys, 1)]
+
+        for constant, names in [
+            (60, ["lexical", "dense", "rrf", "rerank"]),
+            (0, ["words", "vec", "union", "cross"]),
+        ]:
+            options = [] if constant else ["--stages", *names, "--rrf-constant", "0"]
+            scores = {
+                key: sum(
+                    1 / (constant + branch.index(key) + 1)
+                    for branch in (lexical, dense)
+                    if key in branch
+                )
+                for key in allowed["before"]
+            }
+            fused = sorted(scores, key=lambda key: (-scores[key], key))
+            pool = fused[:5]
+            stages = {
+                names[0]: rows(lexical),
+                names[1]: rows(dense),
+                names[2]: [[key, scores[key]] for key in fused],
+            }
+            valid = {side: pool[:2] for side in allowed}
+            q = {"id": "q", "text": "two facts", "match": "all", "valid": valid}
+            before = {"hits": pool, "stages": stages}
+            after = {"hits": pool, "stages": {**stages, names[3]: rows(pool)}}
+            pair = {
+                "plan": {"allowed": allowed, "k": 5, "protect_k": 2, "questions": [q]},
+                "before": {"q": before},
+                "after": {"q": after},
+            }
+            self.assertEqual(check(0, "PASS", *options)["slices"]["multi"]["paired"], 1)
+            if options:
+                check(2, "unpaired", *options[:-2])
+                check(2, "INCONCLUSIVE", "--stages", "words", "words", "union", "cross")
+            after["hits"] = pool[::-1]
+            after["stages"][names[3]] = rows(after["hits"])
+            check(1, "rerank_loss", *options)
+            after["hits"] = pool[:-1] + [fused[5]]
+            after["stages"][names[3]] = rows(after["hits"])
+            check(2, "unpaired", *options)
+            before["hits"] = after["hits"]
+            check(2, "unpaired", *options)
+            before["hits"] = after["hits"] = pool
+            after["stages"][names[3]] = rows(pool)
+            stages[names[2]] = after["stages"][names[2]] = stages[names[2]][:5]
+            check(0, "PASS", *options)
+            stages[names[2]][-1][0] = fused[5]
+            check(2, "unpaired", *options)
+
+    def test_observed_rank_loss_survives_partial_capture(self):
+        folder = self.root / "pairs"
+        self.generate(folder)
+        for key, field in [("rank", "context_ids"), ("stable", "hits")]:
+            pair = json.loads((folder / "changed.json").read_text())
+            # Isolate a rank loss from the separate packing violation.
+            pair["after"]["pack"] = pair["before"]["pack"]
+            pair["after"][key][field] = None
+            self.path.write_text(json.dumps(pair))
+            for flags in ([], ["--plain"]):
+                result = self.run_cli(1, "missing", "replay", self.path, *flags)
+                self.assertIn("lost required evidence", result)
+            self.run_cli(1, "HOLD", "report", self.path, self.root / key)

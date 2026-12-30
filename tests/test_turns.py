@@ -54,9 +54,9 @@ class Turns(CliCase):
                 root / "plan.json",
             )
             out = self.run_cli(
-                rank, ("PASS", "HOLD", "INCONCLUSIVE")[rank], *args, "--html", page
+                gate, ("PASS", "HOLD", "INCONCLUSIVE")[gate], *args, "--html", page
             )
-            self.run_cli(rank, ("PASS", "HOLD", "INCONCLUSIVE")[rank], *args, "--plain")
+            self.run_cli(gate, ("PASS", "HOLD", "INCONCLUSIVE")[gate], *args, "--plain")
             if case in ("clean", "conflict"):
                 note = "top_score=1 mean_top3=1 slot_utilization=2/2 fallback_penalty=0"
                 self.assertEqual(out.count(note), 2)
@@ -120,7 +120,7 @@ class Turns(CliCase):
         after.write_text("".join(json.dumps(row) + "\n" for row in rows))
         page = root / "stale.html"
         out = self.run_cli(
-            0,
+            1,
             "Rank protection PASS",
             "diff",
             root / "before.jsonl",
@@ -143,7 +143,7 @@ class Turns(CliCase):
         del rows[1]["conflicting_passages"]
         args = ("diff", root / "before.jsonl", after, "--plan", root / "plan.json")
         after.write_text("".join(json.dumps(row) + "\n" for row in rows))
-        out = self.run_cli(0, "Typed evidence INCONCLUSIVE", *args)
+        out = self.run_cli(2, "Typed evidence INCONCLUSIVE", *args)
         self.assertIn("conflicting_passages=unavailable", out)
         for value in (0, 1, "false", []):
             rows[1]["conflicting_passages"] = value
@@ -229,3 +229,59 @@ class Turns(CliCase):
         self.assertEqual(lab["gate"](rows[:1])[0], 2)
         rows[1]["context_ids"] = ["retired"]
         self.assertEqual(lab["gate"](rows)[0], 1)
+
+    def test_conflict_survives_export_repair_and_missing_rank(self):
+        root = self.generate("conflict", 1, "17, 26")
+        args = (
+            "diff",
+            root / "before.jsonl",
+            root / "after.jsonl",
+            "--plan",
+            root / "plan.json",
+        )
+        out = self.run_cli(
+            1, "HOLD | Rank protection PASS", *args, "--export", self.path
+        )
+        pair = json.loads(self.path.read_text())
+        self.assertEqual(pair["report"], {"exit": 1, "lines": out.splitlines()})
+        self.run_cli(1, "Typed evidence HOLD", "repair", self.path, self.path)
+        for action in ("report", "verify"):
+            self.run_cli(1, "| HOLD |", action, self.path, root / "bundle")
+        report = json.loads((root / "bundle/report.json").read_text())
+        self.assertEqual((report["rank_verdict"], report["verdict"]), ("PASS", "HOLD"))
+        pair["before"]["t1"] = None
+        self.path.write_text(json.dumps(pair))
+        self.run_cli(1, "HOLD | Rank protection INCONCLUSIVE", "replay", self.path)
+        self.run_cli(1, "HTML write failed", *args, "--html", self.path)
+
+    def test_unknown_first_turn_cannot_hide_fee_conflict(self):
+        for case, expected in (("conflict", 1), ("clean", 2)):
+            root = self.generate(
+                case,
+                1 if case == "conflict" else 0,
+                "t2" if case == "conflict" else "supported",
+            )
+            plan = json.loads((root / "plan.json").read_text())
+            plan["allowed"]["after"].append("other")
+            pair = {"plan": plan}
+            for side in ("before", "after"):
+                pair[side] = {}
+                for line in (root / f"{side}.jsonl").read_text().splitlines():
+                    row = json.loads(line)
+                    key = row.pop("id")
+                    pair[side][key] = row
+            first = pair["after"]["t1"]
+            for field in ("hits", "context_ids"):
+                first[field].append("other")
+            first["stages"]["final"].append(["other", 1])
+            self.path.write_text(json.dumps(pair))
+            for flags in ([], ["--plain"]):
+                self.run_cli(
+                    expected,
+                    "17, 26" if expected == 1 else "unknown passage",
+                    "replay",
+                    self.path,
+                    *flags,
+                )
+            if expected == 1:
+                self.run_cli(1, "17, 26", "repair", self.path, self.path)

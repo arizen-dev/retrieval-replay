@@ -1,4 +1,4 @@
-"""A separate checklist over the same validated, complete observations."""
+"""A separate checklist over the same validated observations."""
 
 
 def checklist(pair):
@@ -10,8 +10,8 @@ def checklist(pair):
         old = a[0] if a else None
         new = b[0] if b else None
         match_all = q.get("match") == "all"
-        if q.get("require_context"):
-            sent = pair["after"][key]["context_ids"]
+        sent = pair["after"][key].get("context_ids")
+        if q.get("require_context") and sent is not None:
             expected = valid["after"]
             absent = sorted(doc for doc in expected if doc not in sent)
             if not expected and sent:
@@ -20,6 +20,8 @@ def checklist(pair):
                 failures.append(key + " context missing: " + ", ".join(absent))
             elif expected and not match_all and len(absent) == len(expected):
                 failures.append(key + " context requires one of: " + ", ".join(absent))
+        if a is None or b is None:
+            continue
         if match_all:
             lost = [
                 doc

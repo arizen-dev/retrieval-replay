@@ -53,7 +53,7 @@ PY
         label="Rank protection ${verdict[rank]} | Typed evidence ${verdict[typed]}"
         expect "$typed" "$bin/python" -IB examples/turns.py "$scenario" "$d" |
             grep -F 'opened 4/6 bodies | denied reads 0 | expiry-day reads 0'
-        expect "$rank" "$bin/retrieval-replay" diff "$d/before.jsonl" "$d/after.jsonl" \
+        expect "$typed" "$bin/retrieval-replay" diff "$d/before.jsonl" "$d/after.jsonl" \
             --plan "$d/plan.json" --html "$d/diff.html" | grep -F "$label"
         grep -qF "Typed evidence ${verdict[typed]}" "$d/diff.html"
         grep -qF '</html>' "$d/diff.html"

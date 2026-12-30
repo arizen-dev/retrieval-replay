@@ -6,7 +6,15 @@ from hashlib import sha256
 from io import StringIO
 
 from . import __version__
-from .checks import context_gap, context_label, evaluate, rank, signals
+from .checks import (
+    STATUS,
+    context_gap,
+    context_label,
+    evaluate,
+    rank,
+    rank_result,
+    signals,
+)
 from .evidence import SIDES, require
 from .garage import typed_result
 from .html_report import render
@@ -112,12 +120,19 @@ def advice(q, baseline, candidate, covered, cutoff, verdict):
             "Missing context · cause unknown",
             "Capture final context IDs on both sides and replay.",
         )
+    if baseline["hits"] is None or candidate["hits"] is None:
+        return (
+            "Missing observation · " + context_gap(q, candidate),
+            "Repair the observed context violation and restore the missing ranks.",
+        )
     top_lost = (
         rank(baseline["hits"], q["valid"]["before"]) == 1
         and rank(candidate["hits"], q["valid"]["after"]) != 1
     )
     finding, action = rank_advice(q, candidate, covered, cutoff, top_lost)
     if q.get("require_context"):
+        if candidate.get("context_ids") is None:
+            return finding + " · Missing context", action
         gap = context_gap(q, candidate)
         finding += " · " + (gap or "Context requirement met")
         if gap and covered and not top_lost:
@@ -137,8 +152,8 @@ def build(pair):
         key, mode = q["id"], q.get("match", "any")
         one = {s: {key: pair[s][key]} for s in SIDES}
         one["plan"] = dict(plan, questions=[q])
-        verdict = evaluate(one)[0]
-        require(evaluate(one, plain=True)[0] == verdict, "case checkers disagree")
+        verdict = rank_result(one)[0]
+        require(rank_result(one, plain=True)[0] == verdict, "case checkers disagree")
         row = {
             "id": key,
             "match": mode,
@@ -181,7 +196,11 @@ def build(pair):
                 action = (
                     "Check intended filters and truncation before accepting the change."
                 )
-        if mode == "all" and verdict == 1:
+        if (
+            mode == "all"
+            and verdict == 1
+            and all(pair[s][key]["hits"] is not None for s in SIDES)
+        ):
             prior = set(pair["before"][key]["hits"][:cutoff])
             current = set(pair["after"][key]["hits"][:cutoff])
             lost = sorted(prior.intersection(q["valid"]["before"]) - current)
@@ -211,7 +230,11 @@ def build(pair):
         summary += f" · Declared evidence budget {plan['context_budget_bytes']} bytes"
     return {
         "schema": "vela.report.v1",
-        **({"typed": typed} if (typed := typed_result(pair)) else {}),
+        **(
+            {"typed": typed, "rank_verdict": STATUS[rank_result(pair)[0]]}
+            if (typed := typed_result(pair))
+            else {}
+        ),
         "version": __version__,
         "verdict": ("PASS", "HOLD", "INCONCLUSIVE")[code],
         "digest": sha256(canonical(pair)).hexdigest(),

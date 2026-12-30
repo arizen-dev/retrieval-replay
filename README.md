@@ -22,6 +22,10 @@ PYTHONPATH=src python3 -B -m retrieval_replay replay examples/context.json
 
 Only the rule reached the recorded request. Look for **HOLD** (exit 1) and `context missing: exception`. Check how the app selected passages before changing the search algorithm.
 
+**[Decide whether to ship][ship]** · See which questions lost evidence even when the overall score improved.
+
+[ship]: docs/field-guide.md
+
 **Follow a change.** [First offline run](#first-offline-run) · [Find a ranking loss](ABLATION.md) · [Test a repair](#run-a-change-review).
 
 **Check the evidence.** [Inspect bytes and citations](GROUNDING.md) or [follow a disputed fee through two turns](TRACE.md).
@@ -41,13 +45,7 @@ For retriever exports, add `--format llamaindex`, `--format otlp`, `--format lan
 
 [When a simpler check is enough and how to repeat the 10,000-pair measurement](TRADEOFFS.md)
 
-Each capture has one UTF-8 JSON object per question. Store source IDs in rank order in `hits`. If you record which sources made it into the final model request, put those IDs in `context_ids`. For a [local example](#first-offline-run), start in a fresh directory and save these three lines as `before.jsonl`.
-
-```jsonl
-{"id":"install","hits":["setup","requirements"],"context_ids":["setup","requirements"]}
-{"id":"upgrade","hits":["migration"],"context_ids":["migration"]}
-{"id":"remove","hits":["uninstall"],"context_ids":["uninstall"]}
-```
+Each capture has one UTF-8 JSON object per question. Store source IDs in rank order in `hits`. If you record which sources made it into the final model request, put those IDs in `context_ids`. See the [first offline run](#first-offline-run) for a complete example.
 
 ## Five-minute review
 
@@ -59,9 +57,14 @@ Each capture has one UTF-8 JSON object per question. Store source IDs in rank or
 
 A documentation team shortens the input for its package manual. All three questions still have the right sources in the first two hits. Which request changed?
 
-With the three lines above in `before.jsonl`, run this block on Linux to create the changed capture and plan. Use a fresh directory so the commands cannot overwrite your files. The IDs are illustrative. Keep your own captures and exports private.
+With the [CLI installed](#compare-your-own-runs), paste this block into a fresh directory on Linux. It writes two fictional captures and a plan, then compares them. Keep the files for the [repair check](#run-a-change-review).
 
 ```sh
+cat > before.jsonl <<'JSONL'
+{"id":"install","hits":["setup","requirements"],"context_ids":["setup","requirements"]}
+{"id":"upgrade","hits":["migration"],"context_ids":["migration"]}
+{"id":"remove","hits":["uninstall"],"context_ids":["uninstall"]}
+JSONL
 sed 's/"context_ids":\["setup","requirements"\]/"context_ids":["setup"]/' before.jsonl > after.jsonl
 cat > plan.json <<'JSON'
 {

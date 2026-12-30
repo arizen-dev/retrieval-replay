@@ -1,12 +1,14 @@
 # Find the first place a source went missing
 
-Search the Markdown files in this checkout, then follow a missing source through four export formats. You can roll back a ranking change and check the words behind a citation. For your own data, start with the [input contract](ARCHITECTURE.md) and [limits](TRADEOFFS.md#when-not-to-use-this).
+Use the same question before and after a change to decide whether to roll back the ranking or fix how the app builds the request.
+
+Search the Markdown files in this checkout, then follow a missing source through four export formats. Check the words behind a citation and verify a repair. For your own data, start with the [input contract](ARCHITECTURE.md) and [limits](TRADEOFFS.md#when-not-to-use-this).
 
 Start in the source root on Linux with Python 3.12 and SQLite FTS5. Keep one shell open. Run lines individually without `set -e`. Several checks deliberately return **1** (HOLD) or **2** (INCONCLUSIVE). **0** means the named check passed. The [local producer](benchmarks/learn.py) writes to a new directory. No installation, model or account is required.
 
 ## Level 1 Basic
 
-The README link “System map” opens [map.md](docs/map.md). Someone using the search box opens only the first of three hits. Does searching the whole guide instead of just headings still put the right page first?
+A reader wants to find the system map ([docs/map.md](docs/map.md)). They open only the first of three search results. Does searching the whole guide instead of just headings still put the right page first?
 
 ```sh
 export PYTHONPATH=src

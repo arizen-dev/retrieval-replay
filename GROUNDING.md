@@ -31,6 +31,52 @@ Here the rule ranks first, the exception ranks second and the citation points to
 
 Require both checks to pass. Combining evidence from different requests can hide a missing passage.
 
+## Did the rule move in the request?
+
+A ranking gain can leave the request unchanged. Move `hours, rule, exception` to `rule, exception, hours` while delivering `rule, exception` both times. Complete evidence in the top two rises from 0/1 to 1/1. The reader gets the same two passages.
+
+Now hold the ranking fixed. Suppose the application requires the rule in the first two **delivered** chunks. Will the membership check catch two allowed notes inserted ahead of it?
+
+From the source root with the CLI installed, run this synthetic comparison. The manifest fixes the allowed text and position before either request is assembled.
+
+```bash
+work=$(mktemp -d)
+python3 - "$work" <<'PYTHON'
+import hashlib, json, sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+texts = {"rule": "Return items within 30 days.", "exception": "Engraved items are final sale.",
+         "n1": "Store hours vary.", "n2": "Keep your receipt."}
+approved = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in texts.items()}
+spec = {"approved": approved, "required": "rule", "max_position": 2}
+(out / "manifest.json").write_text(json.dumps({"returns": spec}))
+
+pair = json.loads(Path("examples/context.json").read_text())
+hits = ["rule", "exception", "n1", "n2"]
+pair["plan"]["k"] = len(hits)
+for side, order in [("before", hits[:2]), ("after", ["n1", "n2", "exception", "rule"])]:
+    chunks = [{"id": k, "text": texts[k]} for k in order]
+    row = {"id": "returns", "chunks": chunks,
+           "citation": {"id": "rule", "sha256": approved["rule"]}}
+    (out / f"{side}.jsonl").write_text(json.dumps(row) + "\n")
+    pair["plan"]["allowed"][side] = hits
+    pair[side]["returns"] = {"hits": hits, "context_ids": [c["id"] for c in chunks]}
+(out / "pair.json").write_text(json.dumps(pair))
+PYTHON
+retrieval-replay inspect "$work/pair.json"
+retrieval-replay ground "$work/before.jsonl" --plan "$work/manifest.json"
+retrieval-replay ground "$work/after.jsonl" --plan "$work/manifest.json"
+```
+
+`inspect` shows both orders and passes (0). Both required IDs survived. The first `ground` passes (0). The second reports `position-drop` (1) because the rule moved from first to fourth. That violates the declared position limit. Whether the answer changed remains untested.
+
+### When a child hit expands to a parent
+
+If `hits` contains only the child and the request contains its parent, even an allowed parent gives `context outside captured hits` (2). Keep both raw records. Never add a fictitious hit or relabel the parent as the child.
+
+For the same request, preserve the child ID, parent ID, source revision and span mapping. [Authorize the expanded span](docs/chunking.md) before reading it. Compare child ranks separately. Check the delivered parent bytes and position against an independently approved parent edition, and verify that the required child span survived. If the mapping or permission is missing, stop before using the parent.
+
 ## GitHub Actions steps
 
 After checkout and package installation, use repository-relative paths for line annotations. The first step writes both formats even for a failing comparison. Replace the synthetic example with your own sanitized files for a release check. Supply code scanning permissions only in a workflow authorized to upload results. No upload is needed to run locally.

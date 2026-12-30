@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>Retrieval Replay · Decision atlas</title>
+<title>Retrieval Replay · Offline guide</title>
 <style>
 :root{color-scheme:light;--bg:#f4f6f7;--paper:white;--ink:#132d40;--sub:#415e70;--line:#bdcdd5;--accent:#006960;--wash:#def3ec;--focus:#bc5100}
 @media(prefers-color-scheme:dark){:root:not(.light){color-scheme:dark;--bg:#0e1c27;--paper:#162b38;--ink:#edf5ff;--sub:#b9cfdd;--line:#486575;--accent:#80e1cd;--wash:#16433f;--focus:#ffc068}}
@@ -34,7 +34,7 @@ aside{margin-top:1.5rem}footer{margin-top:1rem}img{display:block;width:min(100%,
 </style>
 <nav aria-label="Project summaries"><a href="#ai-delivery-lab">AI SDLC &amp; Org</a> <span>↔</span> <a href="#retrieval-replay" aria-current="page">RAG &amp; Evidence</a> <span>↔</span> <a href="#agent-engineering-lab">Agent Runtime</a></nav>
 <header><h1>Retrieval Replay</h1><h2>Search still finds the right page. Why did the answer lose an important exception?</h2><p>Compare two search runs question by question. See where a required source slipped down the list or disappeared as the app built the model’s request.</p>
-<p class="row"><a href="#R10">Inspect context</a> · <a href="#R05">Find a rank loss</a></p>
+<p class="row"><a href="#R10">Inspect the model request</a> · <a href="#R05">Find a rank loss</a></p>
 <p>Follow a decision below or try the local Python check with fictional data.</p>
 <details><summary>Try it in 60 seconds</summary><p>A customer asks about returning an engraved item. The rule and its exception still rank first and second. Which one made it into the request?</p>
 <p>From the project root on Linux with Python 3.12</p><pre><code>PYTHONPATH=src python3 -B -m retrieval_replay replay examples/context.json</code></pre>

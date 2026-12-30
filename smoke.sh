@@ -34,15 +34,25 @@ assert path.is_relative_to(Path(sysconfig.get_path("purelib")).resolve()), path
 print("Installed CLI", path)
 PY
     run="$work/$kind-run"
-    for scenario in conflict recovered; do
+    for scenario in clean drift conflict missing recovered; do
         d="$run-$scenario"
-        expected=0
-        typed=PASS
-        if [[ $scenario == conflict ]]; then expected=1; typed=HOLD; fi
-        expect "$expected" "$bin/python" -IB examples/turns.py "$scenario" "$d"
-        "$bin/retrieval-replay" diff "$d/before.jsonl" "$d/after.jsonl" --plan "$d/plan.json" --html "$d/diff.html" | grep -F "Rank protection PASS | Typed evidence $typed"
-        grep -qF "Typed evidence $typed" "$d/diff.html"
+        rank=0 typed=0
+        case "$scenario" in
+            drift) rank=1 typed=1 ;;
+            conflict) typed=1 ;;
+            missing) rank=2 typed=2 ;;
+        esac
+        verdict=(PASS HOLD INCONCLUSIVE)
+        label="Rank protection ${verdict[rank]} | Typed evidence ${verdict[typed]}"
+        expect "$typed" "$bin/python" -IB examples/turns.py "$scenario" "$d" |
+            grep -F 'opened 4/6 bodies | denied reads 0 | expiry-day reads 0'
+        expect "$rank" "$bin/retrieval-replay" diff "$d/before.jsonl" "$d/after.jsonl" \
+            --plan "$d/plan.json" --html "$d/diff.html" | grep -F "$label"
+        grep -qF "Typed evidence ${verdict[typed]}" "$d/diff.html"
+        grep -qF '</html>' "$d/diff.html"
     done
+    expect 1 "$bin/python" -IB examples/turns.py replay "$run-conflict" |
+        grep -F 'HOLD t2 conflicting fee values 17, 26'
     "$bin/retrieval-replay" demo repaired | grep -F 'PASS | no new loss'
     expect 1 "$bin/retrieval-replay" report examples/handover.json "$run" >/dev/null
     expect 1 "$bin/retrieval-replay" verify examples/handover.json "$run" | grep -F 'VERIFIED | HOLD'

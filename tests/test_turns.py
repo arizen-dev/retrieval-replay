@@ -28,6 +28,13 @@ class Turns(CliCase):
             )
             self.assertEqual(result.returncode, code, result)
             self.assertIn(reason, result.stdout)
+            if action != "replay":
+                self.assertIn(
+                    "opened 4/6 bodies | denied reads 0 | expiry-day reads 0",
+                    result.stdout,
+                )
+            else:
+                self.assertNotIn("Pre-index", result.stdout)
         return root
 
     def test_control_same_scores_conflict_drift_and_missing(self):
@@ -67,7 +74,13 @@ class Turns(CliCase):
                 self.assertIn(f"conflicting_passages={marker}", view)
                 self.assertIn(reason, view)
             if case == "conflict":
-                self.assertIn("notice-v2", page.read_text())
+                html = page.read_text()
+                self.assertIn("notice-v2", html)
+                headline = html.split("<h1", 1)[1].split("</h1>", 1)[0]
+                self.assertIn("Rank protection PASS", headline)
+                self.assertIn("Typed evidence HOLD", headline)
+                self.assertIn('href="#row-2"', html)
+                self.assertIn('id="row-2"', html)
             self.assertNotIn("retired", page.read_text())
 
     def test_recovery_replaces_the_disputed_edition_only(self):
@@ -157,6 +170,24 @@ class Turns(CliCase):
         with self.assertRaises(ValueError):
             preindex(records + [("active", False, future)], opened.append, lab["DAY"])
         self.assertEqual(opened, ["active"])
+
+    def test_admission_checks_entire_feed_before_opening_bodies(self):
+        row = ("fee", True, "2026-06-02")
+        opened = []
+        with self.assertRaisesRegex(ValueError, "ambiguous edition"):
+            lab["preindex"]([row, row], opened.append, lab["DAY"])
+        self.assertEqual(opened, [])
+        # A body callback cannot append an unchecked duplicate to the metadata batch.
+        records = [row]
+
+        def read(key):
+            opened.append(key)
+            if len(opened) == 1:
+                records.append(row)
+            return "17"
+
+        self.assertEqual(lab["preindex"](records, read, lab["DAY"]), {"fee": "17"})
+        self.assertEqual(opened, ["fee"])
 
     def test_maximum_and_ordered_mean_are_separate(self):
         hits = list("abcd")

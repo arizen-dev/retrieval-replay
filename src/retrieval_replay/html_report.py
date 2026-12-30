@@ -58,8 +58,12 @@ article + article { margin-top:1rem }
 .finding { margin: 1.1rem 0; padding-top: 1rem; border-top: 1px solid var(--line) }
 details { margin-top:1rem; border-top:1px solid var(--line) }
 summary { cursor:pointer; padding: .8rem .25rem; font-weight:650; color:#205a55 }
+.decisions { display:grid; gap:.7rem; font-size:clamp(1.2rem,3vw,1.8rem) }
+.decisions span { background:var(--wash); color:var(--accent); padding:.6rem; border-radius:.4rem }
+a { color:#145960; text-underline-offset:.2em }
+article:target { outline:3px solid #145960 }
 summary:hover { text-decoration: underline }
-summary:focus-visible { outline:3px solid #135ca0; outline-offset:2px }
+a:focus-visible, summary:focus-visible { outline:3px solid #135ca0; outline-offset:2px }
 .value { white-space: pre-wrap; unicode-bidi: plaintext }
 footer { margin-top:2rem; border-top:2px solid var(--line); padding-inline:0 }
 footer code { display:block; margin:.5rem 0 1.4rem; overflow-wrap:anywhere }
@@ -111,7 +115,7 @@ def _case(row: dict, number: int) -> str:
     if status == "INCONCLUSIVE":
         tone = "unknown"
     return f"""
-<article aria-labelledby="case-{number}">
+<article id="row-{number}" aria-labelledby="case-{number}">
   <div class="case-head">
     <h3 id="case-{number}">{_value(row["id"])}</h3>
     <span class="status {tone}">{_value(status)}</span>
@@ -131,23 +135,38 @@ def render(report: dict) -> str:
     """Return one offline HTML document. All supplied evidence is plain text."""
     verdict = report["verdict"]
     tone, action = _ACTIONS[verdict]
-    heading = "Release decision"
+    headline = (
+        f'<p class="label">Release decision</p><h1 id="decision">{escape(verdict)}</h1>'
+    )
     title = verdict
-    typed_banner = ""
+    typed_banner = links = ""
     if "typed" in report:
-        heading = "Rank protection"
         status, reason = report["typed"]
         title = f"Rank protection {verdict} · Typed evidence {status}"
         typed_tone = _ACTIONS[status][0]
+        headline = (
+            f'<h1 class="decisions" id="decision"><span class="{tone}">Rank protection {escape(verdict)}</span>'
+            f'<span class="{typed_tone}">Typed evidence {escape(status)}</span></h1>'
+        )
         if status != "PASS":
             action = (
                 "Reconcile the selected editions before answering."
                 if status == "HOLD"
                 else "Obtain the missing or inconsistent turn evidence."
             )
+            if verdict == "PASS":
+                tone = typed_tone
+        links = (
+            '<nav aria-label="Turn evidence">'
+            + " · ".join(
+                f'<a href="#row-{i}">Inspect {escape(row["id"])}</a>'
+                for i, row in enumerate(report["rows"], 1)
+            )
+            + "</nav>"
+        )
         typed_banner = (
-            f'<div class="coverage {typed_tone}"><h2 class="status">Typed evidence {escape(status)}</h2>'
-            f"<p>{escape(reason)}</p><p>Fixed garage claims only. Rank protection determines the exit code.</p></div>"
+            f'<div class="coverage {typed_tone}"><h2 class="status">Selected garage evidence</h2>'
+            f"<p>{escape(reason)}</p><p>The diff exit code covers rank protection. Check the fixed garage claims separately.</p></div>"
         )
     rows = report["rows"]
     cases = "".join(_case(row, i) for i, row in enumerate(rows, 1))
@@ -166,7 +185,7 @@ def render(report: dict) -> str:
 <header><span class="brand">Retrieval Replay</span><small>Retrieval evidence · Offline report</small></header>
 <section class="decision {tone}" aria-labelledby="decision">
   <div class="lead">
-    <div><p class="label">{heading}</p><h1 id="decision">{escape(verdict)}</h1></div>
+    <div>{headline}</div>
     <p class="next"><strong>Next action</strong>{escape(action)}</p>
   </div>{typed_banner}
   <div class="coverage">
@@ -179,7 +198,7 @@ def render(report: dict) -> str:
   </div>
 </section>
 <section aria-labelledby="cases">
-  <div class="heading"><h2 id="cases">Case evidence</h2>
+  <div class="heading"><h2 id="cases">{"Rank and context by turn" if typed_banner else "Case evidence"}</h2>{links}
     <span>{len(rows)} {"case" if len(rows) == 1 else "cases"}</span></div>
   {cases or "<p>No case evidence supplied.</p>"}
 </section>

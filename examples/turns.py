@@ -12,6 +12,7 @@ DAY = date(2026, 6, 1)
 
 def preindex(records, read, day):
     """Check trusted per-edition metadata before opening any body. Expiry is exclusive."""
+    records = tuple(records)
     if len({key for key, _, _ in records}) != len(records):
         raise ValueError("ambiguous edition")
     index = {}
@@ -27,13 +28,24 @@ def preindex(records, read, day):
     return index
 
 
-def capture(case):
+def capture(case, *, show_admission=False):
     edition = {"conflict": "notice-v2", "recovered": "notice-v3"}.get(case, "notice")
     records = [(key, True, "2026-07-01") for key in ("permit", "fee", edition, "west")]
     records.extend(
         [("retired", True, DAY.isoformat()), ("denied", False, "2026-07-01")]
     )
-    index = preindex(records, PASSAGES.__getitem__, DAY)
+    opened = []
+
+    def read(key):
+        opened.append(key)
+        return PASSAGES[key]
+
+    index = preindex(records, read, DAY)
+    if show_admission:
+        print(
+            f"Pre-index {DAY} | opened {len(opened)}/{len(records)} bodies"
+            f" | denied reads {opened.count('denied')} | expiry-day reads {opened.count('retired')}"
+        )
     rows = []
     site = None
     for key, text, _ in TURNS:
@@ -71,7 +83,7 @@ def generate(root, case):
     root.mkdir(mode=0o700)
     allowed = {}
     for side, scenario in (("before", "clean"), ("after", case)):
-        rows, allowed[side] = capture(scenario)
+        rows, allowed[side] = capture(scenario, show_admission=side == "after")
         (root / f"{side}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     questions = [
         {

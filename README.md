@@ -6,7 +6,7 @@
 
 Compare two search runs question by question. See where a required source slipped down the list or disappeared as the app built the model’s request.
 
-[Try it in 60 seconds](#try-it-in-60-seconds) · [Ten decisions](#ten-decisions) · [Offline guide](docs/atlas.html)
+[When do you actually need RAG?](WHEN_TO_USE_RAG.md) · [Try it in 60 seconds](#try-it-in-60-seconds) · [Ten decisions](#ten-decisions) · [Offline guide](docs/atlas.html)
 
 The examples use fictional records. The Python checks run locally. To use the offline guide, download `docs/atlas.html` and open it in your browser.
 

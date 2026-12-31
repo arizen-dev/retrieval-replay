@@ -2,9 +2,9 @@
 
 In retrieval-augmented generation (RAG), the application finds passages and sends a selection to a model. A source can disappear at either step. To review a change, follow the source from the original document into the final request.
 
-This map follows a source through preparation, search and ranking to the model input. From there you can check the answer and decide whether to roll back. If a change just shipped, start with the last point where you can still see the missing source.
+This map follows a source through preparation, search and ranking to the model input. Your team can then check the answer against the passages and decide whether to roll back. If a change just shipped, start with the last point where you can still see the missing source.
 
-[Design and optimize retrieval](optimization.md) · [First run](../README.md#first-offline-run) · [Learn by running](#learn-by-running) · [Choose a baseline](#choose-a-baseline) · [Diagnose a failure](#diagnose-a-failure) · [Record a decision](field-guide.md#reuse-the-worksheet)
+[When do you actually need RAG?](../WHEN_TO_USE_RAG.md) · [Design and optimize retrieval](optimization.md) · [First run](../README.md#first-offline-run) · [Learn by running](#learn-by-running) · [Choose a baseline](#choose-a-baseline) · [Diagnose a failure](#diagnose-a-failure) · [Record a decision](field-guide.md#reuse-the-worksheet)
 
 | Phase | Input → output | Decision before moving on |
 | --- | --- | --- |

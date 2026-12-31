@@ -23,6 +23,9 @@ retrieval-replay = "retrieval_replay.cli:main"
 module-name = "retrieval_replay"
 source-include = [
     "smoke.sh",
+    "WHEN_TO_USE_RAG.md",
+    "examples/routes.py",
+    "tests/test_routes.py",
     "TRACE.md",
     "ABLATION.md",
     "GROUNDING.md",
